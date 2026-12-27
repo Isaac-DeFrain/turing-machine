@@ -1,0 +1,5 @@
+head,1,2
+a,c|L|1,d|R|1
+b,d|L|2,c|L|2
+c,d|L|1,b|R|2
+d,d|L|1,a|R|2

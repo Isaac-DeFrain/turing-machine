@@ -28,6 +28,12 @@ impl TransitionTable {
     pub fn alphabet_contains(&self, sym: Sym) -> bool {
         self.alphabet.contains(&sym)
     }
+
+    pub fn transitions(&self) -> impl Iterator<Item = (StateId, Sym, &Transition)> + Clone + '_ {
+        self.transitions
+            .iter()
+            .map(|((state, read), t)| (*state, *read, t))
+    }
 }
 
 pub fn parse_rules_csv(csv_text: &str) -> Result<TransitionTable> {

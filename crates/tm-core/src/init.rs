@@ -9,9 +9,26 @@ use crate::machine::Machine;
 use crate::tape_init::TapeInit;
 use crate::types::Sym;
 
+/// Initial state from init YAML/JSON: a rules-table label as text or as a number (`1` → `"1"`).
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(untagged)]
+pub enum InitState {
+    String(String),
+    Int(i64),
+}
+
+impl InitState {
+    pub fn label(&self) -> String {
+        match self {
+            InitState::String(s) => s.trim().to_string(),
+            InitState::Int(n) => n.to_string(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct InitConfig {
-    pub state: String,
+    pub state: InitState,
     #[serde(deserialize_with = "crate::tape_init::serde_field::deserialize")]
     pub tape: TapeInit,
     #[serde(default = "default_blank")]
@@ -55,7 +72,7 @@ pub fn parse_init_str(s: &str, format: InitFormat) -> Result<InitConfig> {
 }
 
 fn validate_init_config(config: &InitConfig) -> Result<()> {
-    crate::state_map::validate_state_label(&config.state)
+    crate::state_map::validate_state_label(&config.state.label())
         .map_err(|e| TmError::Init(e.to_string()))?;
     Sym::parse_one(&config.blank, "blank").map_err(TmError::Init)?;
     Ok(())
@@ -70,7 +87,6 @@ pub fn load_from_paths(rules: &Path, init: &Path) -> Result<Machine> {
         path: init.to_path_buf(),
         source,
     })?;
-
     let format = InitFormat::from_path(init)?;
     load_from_strings(&rules_text, &init_text, format)
 }
@@ -84,14 +100,14 @@ pub fn load_from_strings(rules_csv: &str, init_str: &str, format: InitFormat) ->
 pub fn detect_init_format_heuristic(s: &str) -> Result<InitFormat> {
     let trimmed = s.trim_start();
     if trimmed.starts_with('{') {
-        Ok(InitFormat::Json)
-    } else if trimmed.starts_with("state:") || trimmed.contains('\n') {
-        Ok(InitFormat::Yaml)
-    } else {
-        Err(TmError::Init(
-            "ambiguous init text: use explicit InitFormat or a .json/.yaml file".into(),
-        ))
+        return Ok(InitFormat::Json);
     }
+    if trimmed.starts_with("state:") || trimmed.contains('\n') {
+        return Ok(InitFormat::Yaml);
+    }
+    Err(TmError::Init(
+        "ambiguous init text: use explicit InitFormat or a .json/.yaml file".into(),
+    ))
 }
 
 #[cfg(test)]
@@ -105,5 +121,16 @@ mod tests {
         let a = parse_init_str(yaml, InitFormat::Yaml).unwrap();
         let b = parse_init_str(json, InitFormat::Json).unwrap();
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn state_accepts_int_label() {
+        let yaml = "state: 1\ntape: \"1011\"\nblank: \"_\"\n";
+        let json = r#"{"state":1,"tape":"1011","blank":"_"}"#;
+        let from_yaml = parse_init_str(yaml, InitFormat::Yaml).unwrap();
+        let from_json = parse_init_str(json, InitFormat::Json).unwrap();
+        assert_eq!(from_yaml.state, InitState::Int(1));
+        assert_eq!(from_json.state, InitState::Int(1));
+        assert_eq!(from_yaml.state.label(), "1");
     }
 }

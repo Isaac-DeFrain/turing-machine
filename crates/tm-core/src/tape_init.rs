@@ -62,21 +62,15 @@ impl TapeInit {
     }
 
     fn from_object(obj: TapeObject) -> Result<Self, String> {
-        let has_finite_left = obj.left.is_some();
-        let has_finite_right = obj.right.is_some();
-        let has_repeat_left = obj.left_repeat.is_some();
-        let has_repeat_right = obj.right_repeat.is_some();
+        let has_left = obj.left.is_some() || obj.left_repeat.is_some();
+        let has_right = obj.right.is_some() || obj.right_repeat.is_some();
 
-        if !has_finite_left && !has_finite_right && !has_repeat_left && !has_repeat_right {
-            return Err(
-                "tape object must include left/right and/or left-repeat/right-repeat".to_string(),
-            );
+        if !has_left && !has_right {
+            return Err("tape object must include left/right and/or repeat patterns".to_string());
         }
 
-        let left = obj.left.unwrap_or_default();
-        let right = obj.right.unwrap_or_default();
-        let repeat_left = obj.left_repeat;
-        let repeat_right = obj.right_repeat;
+        let (left, repeat_left) = resolve_side(obj.left, obj.left_repeat)?;
+        let (right, repeat_right) = resolve_side(obj.right, obj.right_repeat)?;
 
         if let Some(s) = &repeat_left {
             if s.is_empty() {
@@ -100,12 +94,41 @@ impl TapeInit {
     }
 }
 
+fn resolve_side(
+    side: Option<TapeSideInput>,
+    legacy_repeat: Option<String>,
+) -> Result<(String, Option<String>), String> {
+    let (finite, nested_repeat) = match side {
+        None => (String::new(), None),
+        Some(TapeSideInput::Finite(s)) => (s, None),
+        Some(TapeSideInput::Object(obj)) => (obj.segment.unwrap_or_default(), obj.repeat),
+    };
+
+    let repeat = nested_repeat.or(legacy_repeat);
+    Ok((finite, repeat))
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum TapeSideInput {
+    Finite(String),
+    Object(TapeSideObject),
+}
+
+#[derive(Default, Deserialize)]
+struct TapeSideObject {
+    #[serde(default)]
+    segment: Option<String>,
+    #[serde(default)]
+    repeat: Option<String>,
+}
+
 #[derive(Default, Deserialize)]
 pub(crate) struct TapeObject {
     #[serde(default)]
-    left: Option<String>,
+    left: Option<TapeSideInput>,
     #[serde(default)]
-    right: Option<String>,
+    right: Option<TapeSideInput>,
     #[serde(default, rename = "left-repeat")]
     left_repeat: Option<String>,
     #[serde(default, rename = "right-repeat")]
@@ -203,15 +226,67 @@ blank: "_"
     }
 
     #[test]
-    fn object_repeat_sides() {
+    fn object_nested_repeat() {
         let yaml = r#"
 state: "1"
 tape:
-  left-repeat: aacb
-  right-repeat: adccad
+  left:
+    repeat: aacb
+  right:
+    repeat: adccad
 blank: "_"
 "#;
         let cfg = parse_init_str(yaml, InitFormat::Yaml).unwrap();
+        assert_eq!(
+            cfg.tape.layout,
+            TapeLayout::Split {
+                left: String::new(),
+                right: String::new(),
+                repeat_left: Some("aacb".into()),
+                repeat_right: Some("adccad".into()),
+            }
+        );
+    }
+
+    #[test]
+    fn object_nested_segment_and_repeat() {
+        let yaml = r#"
+state: "1"
+tape:
+  left:
+    segment: aacb
+    repeat: xy
+  right: ad
+blank: "_"
+"#;
+        let cfg = parse_init_str(yaml, InitFormat::Yaml).unwrap();
+        assert_eq!(
+            cfg.tape.layout,
+            TapeLayout::Split {
+                left: "aacb".into(),
+                right: "ad".into(),
+                repeat_left: Some("xy".into()),
+                repeat_right: None,
+            }
+        );
+    }
+
+    #[test]
+    fn object_repeat_sides() {
+        let json = r#"
+{
+  "state": 1,
+  "tape": {
+    "left": {
+      "repeat": "aacb"
+    },
+    "right": {
+      "repeat": "adccad"
+    }
+  },
+  "blank": "-"
+}"#;
+        let cfg = parse_init_str(json, InitFormat::Json).unwrap();
         assert_eq!(
             cfg.tape.layout,
             TapeLayout::Split {

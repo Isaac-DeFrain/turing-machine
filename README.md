@@ -44,40 +44,35 @@ head,a,b,c
 
 Both formats deserialize to the same schema:
 
-| Field   | Type              | Required | Notes                                                                         |
-| ------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
-| `state` | string            | yes      | Initial state label (must appear in the rules).                               |
-| `tape`  | string or object  | yes      | Initial tape (see below). Index `0` is always the cell under the head.        |
-| `blank` | string (one char) | no       | Default `_`. Implicit tape cells use this symbol.                             |
+| Field   | Type              | Required | Notes                                                                  |
+| ------- | ----------------- | -------- | ---------------------------------------------------------------------- |
+| `state` | string or integer | yes      | Initial state label (must appear in the rules); `1` is `"1"`.          |
+| `tape`  | string or object  | yes      | Initial tape (see below). Index `0` is always the cell under the head. |
+| `blank` | string (one char) | no       | Default `_`. Implicit tape cells use this symbol.                      |
 
 **Tape forms** (YAML or JSON):
 
 - **Linear** — `"1011"` places symbols at indices `0..` with the head on index `0`.
 - **Split string** — `"aacb|adccad"` places `aacb` on negative indices (`-len..-1`), `adccad` from `0`, head on `0`.
 - **Split object** — `left` / `right` keys with the same layout as the split string.
-- **Repeating sides** — `left-repeat` / `right-repeat` supply patterns that tile infinitely beyond any finite `left` / `right` segment (or from the head when only repeat keys are set).
-
-### YAML example
-
-[`examples/binary_add/init.yaml`](examples/binary_add/init.yaml):
+- **Repeating sides** — `left-repeat` / `right-repeat`, or a nested `repeat` under each side, supply patterns that tile infinitely beyond any finite segment (or from the head when only repeat is set). A side may be a string, or an object with optional `segment` and `repeat`.
 
 ```yaml
-state: "a"
-tape: "1011"
-blank: "_"
+tape:
+  left: aacb
+  right: adccad
 ```
 
-### JSON example
-
-[`examples/binary_add/init.json`](examples/binary_add/init.json):
-
-```json
-{
-  "state": "a",
-  "tape": "1011",
-  "blank": "_"
-}
+```yaml
+tape:
+  left:
+    segment: aacb
+    repeat: xy
+  right:
+    repeat: adccad
 ```
+
+See [examples](/examples/)
 
 ## Semantics
 
@@ -87,13 +82,42 @@ blank: "_"
 
 Tape characters in the init string must appear as read/head symbols in the CSV (except the blank symbol).
 
+## Graphviz DOT
+
+`tm-core` emits a `digraph` with one node per state and edges labeled `{read} -> {write}; L` or `R`:
+
+```rust
+use tm_core::{load_from_paths, write_dot};
+use std::io;
+
+let machine = load_from_paths(rules_path, init_path)?;
+write_dot(&machine.table, io::stdout())?;
+```
+
+Render offline:
+
+```bash
+tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o graph.dot
+dot -Tsvg graph.dot -o graph.svg
+```
+
 ## Crate layout
 
-| Crate     | Role                                |
-| --------- | ----------------------------------- |
-| `tm-core` | Parsing, `Machine::step`, snapshots |
+| Crate     | Role                                             |
+| --------- | ------------------------------------------------ |
+| `tm-core` | Parsing, `Machine::step`, snapshots, `write_dot` |
+| `tm-cli`  | `validate`, `dot`, `run`                         |
+| `tm-wasm` | Workspace stub for browser bindings (phase 3)    |
 
-CLI (`tm-cli`), WASM (`tm-wasm`), and the web UI are planned in later phases.
+The web UI is planned in a later phase.
+
+## CLI
+
+```bash
+cargo run -p tm-cli -- validate -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
+cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
+cargo run -p tm-cli -- run -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml --trace
+```
 
 ## Development
 

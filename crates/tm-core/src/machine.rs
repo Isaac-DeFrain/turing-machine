@@ -36,6 +36,7 @@ impl Tape {
         if let Some(sym) = self.cells.get(&index) {
             return *sym;
         }
+
         if index < 0 {
             if index < self.left_finite_start {
                 if let Some(pat) = &self.repeat_left {
@@ -100,14 +101,18 @@ fn apply_tape_init(tape: &mut Tape, layout: &TapeLayout) -> std::result::Result<
         } => {
             let left_len = left.chars().count() as i32;
             let right_len = right.chars().count() as i32;
+
             tape.left_finite_start = if left_len > 0 { -left_len } else { 0 };
             tape.right_finite_end = right_len;
+
             if !left.is_empty() {
                 write_segment(tape, -left_len, left)?;
             }
+
             if !right.is_empty() {
                 write_segment(tape, 0, right)?;
             }
+
             tape.repeat_left = repeat_left
                 .as_ref()
                 .map(|s| parse_tape_chars(s, "tape left-repeat"))
@@ -168,7 +173,8 @@ impl Machine {
     pub fn from_table_and_init(table: TransitionTable, config: &InitConfig) -> Result<Self> {
         let blank = Sym::parse_one(&config.blank, "blank").map_err(TmError::Init)?;
 
-        let state = table.state_id(&config.state).ok_or_else(|| {
+        let state_label = config.state.label();
+        let state = table.state_id(&state_label).ok_or_else(|| {
             TmError::Init(format!(
                 "initial state {:?} is not defined in the rules table",
                 config.state
@@ -185,7 +191,7 @@ impl Machine {
         }
 
         let mut tape = Tape::new(blank);
-        apply_tape_init(&mut tape, &config.tape.layout).map_err(|e| TmError::Init(e))?;
+        apply_tape_init(&mut tape, &config.tape.layout).map_err(TmError::Init)?;
 
         Ok(Self {
             table,
@@ -258,13 +264,17 @@ impl Machine {
     pub fn tape_string(&self, left: i32, right: i32) -> String {
         self.tape.render_from(left, right)
     }
+
+    pub fn write_dot(&self, w: impl std::io::Write) -> Result<()> {
+        crate::dot::write_dot(&self.table, w)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::csv::parse_rules_csv;
-    use crate::init::{parse_init_str, InitConfig, InitFormat};
+    use crate::init::{parse_init_str, InitConfig, InitFormat, InitState};
     use crate::tape_init::{TapeInit, TapeLayout};
 
     const RULES: &str = "read,1\na,a|R|1\nb,b|R|1\nc,c|R|1\nd,d|R|1\n";
@@ -286,7 +296,7 @@ mod tests {
     #[test]
     fn repeat_tape_reads_beyond_finite() {
         let config = InitConfig {
-            state: "1".into(),
+            state: InitState::String("1".into()),
             tape: TapeInit {
                 layout: TapeLayout::Split {
                     left: String::new(),

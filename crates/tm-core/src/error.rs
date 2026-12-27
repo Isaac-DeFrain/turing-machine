@@ -22,6 +22,9 @@ pub enum TmError {
 
     #[error("unsupported init file extension `{ext}` for {path} (use .yaml, .yml, or .json)")]
     InitExtension { path: PathBuf, ext: String },
+
+    #[error("failed writing output: {0}")]
+    Output(#[from] std::io::Error),
 }
 
 pub type Result<T> = std::result::Result<T, TmError>;

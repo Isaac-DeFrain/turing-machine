@@ -1,0 +1,17 @@
+[package]
+name = "tm-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Turing machine core: CSV rules, init config, step semantics"
+
+[dependencies]
+csv = "1.4.0"
+serde = { version = "1.0.230", features = ["derive", "std"] }
+serde_json = "1.0.157"
+serde_yaml = "0.9.34"
+thiserror = "2.0.24"
+
+[features]
+default = ["serde"]
+serde = []

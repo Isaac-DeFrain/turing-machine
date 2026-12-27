@@ -40,6 +40,7 @@
         packages = with pkgs; [
           rustc
           cargo
+          cargo-machete
           clippy
           rustfmt
           statix

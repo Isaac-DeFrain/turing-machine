@@ -266,7 +266,7 @@ impl Machine {
     }
 
     pub fn write_dot(&self, w: impl std::io::Write) -> Result<()> {
-        crate::dot::write_dot(&self.table, w)
+        crate::dot::write_dot(&self.table, Some(self.state), w)
     }
 }
 

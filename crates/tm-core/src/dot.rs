@@ -17,20 +17,35 @@ fn format_edge_label(read: Sym, write: Sym, dir: Direction) -> String {
         Direction::L => "L",
         Direction::R => "R",
     };
-    format!("{} -> {}; {}", read, write, dir)
+    format!("{} → {}; {}", read, write, dir)
 }
 
-pub fn write_dot(table: &TransitionTable, mut w: impl Write) -> Result<()> {
+pub fn write_dot(
+    table: &TransitionTable,
+    initial_state: Option<StateId>,
+    mut w: impl Write,
+) -> Result<()> {
     let err = |e: std::io::Error| TmError::Output(e);
 
     writeln!(w, "digraph tm {{").map_err(err)?;
     writeln!(w, "  rankdir=LR;").map_err(err)?;
 
+    if let Some(initial) = initial_state {
+        let label = table.state_label(initial).unwrap_or("?");
+        writeln!(w, "  __start__ [shape=point, width=0, label=\"\"];").map_err(err)?;
+        writeln!(w, "  __start__ -> {};", dot_node_id(label)).map_err(err)?;
+    }
+
     let mut state_ids: Vec<StateId> = table.states.clone();
     state_ids.sort_unstable();
     for id in state_ids {
         let label = table.state_label(id).unwrap_or("?");
-        writeln!(w, "  {} [shape=circle];", dot_node_id(label)).map_err(err)?;
+        let attrs = if initial_state == Some(id) {
+            "[shape=circle, penwidth=2]"
+        } else {
+            "[shape=circle]"
+        };
+        writeln!(w, "  {} {};", dot_node_id(label), attrs).map_err(err)?;
     }
 
     let mut edges: Vec<(StateId, StateId, String)> = Vec::new();
@@ -77,7 +92,7 @@ mod tests {
     fn dot_snapshot_stable() {
         let table = parse_rules_csv(EXAMPLE).expect("parse");
         let mut buf = Vec::new();
-        write_dot(&table, &mut buf).expect("dot");
+        write_dot(&table, None, &mut buf).expect("dot");
         let got = normalize_dot(&String::from_utf8(buf).unwrap());
 
         let expected = normalize_dot(
@@ -87,10 +102,36 @@ digraph tm {
   "1" [shape=circle];
   "2" [shape=circle];
   "3" [shape=circle];
-  "1" -> "2" [label="0 -> 1; R"];
-  "1" -> "2" [label="1 -> 1; L"];
-  "2" -> "3" [label="0 -> 0; R"];
-  "2" -> "3" [label="1 -> 0; L"];
+  "1" -> "2" [label="0 → 1; R"];
+  "1" -> "2" [label="1 → 1; L"];
+  "2" -> "3" [label="0 → 0; R"];
+  "2" -> "3" [label="1 → 0; L"];
+}
+"#,
+        );
+        assert_eq!(got, expected);
+    }
+
+    #[test]
+    fn dot_marks_initial_state() {
+        let table = parse_rules_csv(EXAMPLE).expect("parse");
+        let mut buf = Vec::new();
+        write_dot(&table, Some(1), &mut buf).expect("dot");
+        let got = normalize_dot(&String::from_utf8(buf).unwrap());
+
+        let expected = normalize_dot(
+            r#"
+digraph tm {
+  rankdir=LR;
+  __start__ [shape=point, width=0, label=""];
+  __start__ -> "1";
+  "1" [shape=circle, penwidth=2];
+  "2" [shape=circle];
+  "3" [shape=circle];
+  "1" -> "2" [label="0 → 1; R"];
+  "1" -> "2" [label="1 → 1; L"];
+  "2" -> "3" [label="0 → 0; R"];
+  "2" -> "3" [label="1 → 0; L"];
 }
 "#,
         );

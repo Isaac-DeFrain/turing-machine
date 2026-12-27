@@ -84,21 +84,19 @@ Tape characters in the init string must appear as read/head symbols in the CSV (
 
 ## Graphviz DOT
 
-`tm-core` emits a `digraph` with one node per state and edges labeled `{read} -> {write}; L` or `R`:
+`tm-core` emits a `digraph` with one node per state, edges labeled `{read} -> {write}; L` or `R`, and (when init is loaded) an entry arrow and thicker border on the initial state:
 
-```rust
-use tm_core::{load_from_paths, write_dot};
-use std::io;
-
-let machine = load_from_paths(rules_path, init_path)?;
-write_dot(&machine.table, io::stdout())?;
-```
-
-Render offline:
+Render offline (requires [Graphviz](https://graphviz.org/) `dot` on `PATH`, or `nix develop` in this repo).
+`-o` is an output directory; the last path segment names the files (`path/graph` → `path/graph/graph.dot` and, with `--svg`, `path/graph/graph.svg`):
 
 ```bash
-tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o graph.dot
-dot -Tsvg graph.dot -o graph.svg
+tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph --svg
+```
+
+DOT only (stdout if `-o` is omitted):
+
+```bash
+tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph
 ```
 
 ## Crate layout
@@ -115,7 +113,7 @@ The web UI is planned in a later phase.
 
 ```bash
 cargo run -p tm-cli -- validate -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
-cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
+cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph --svg
 cargo run -p tm-cli -- run -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml --trace
 ```
 

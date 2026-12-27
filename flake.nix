@@ -45,6 +45,7 @@
           rustfmt
           statix
           deadnix
+          graphviz
           shellcheck
           shfmt
         ];

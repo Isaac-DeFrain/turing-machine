@@ -4,23 +4,39 @@ overview: "Greenfield Rust workspace: shared core for CSV rules plus YAML or JSO
 todos:
   - id: scaffold-workspace
     content: "Create Cargo workspace: tm-core, tm-cli, tm-wasm stubs; README format spec"
-    status: in_progress
+    status: completed
   - id: implement-core
     content: CSV + init (YAML/JSON) parsers, TransitionTable, Tape, Machine::step, validation + unit/integration tests
     status: completed
   - id: dot-export
     content: Implement DOT writer and tm-cli validate/dot/run commands
-    status: pending
+    status: completed
   - id: wasm-api
     content: tm-wasm with init/step/snapshot/dot + serde snapshots
     status: pending
   - id: web-ui
     content: "Vite TS app: file load, tape view, play/pause, STEPS_PER_SEC, Graphviz SVG tab"
     status: pending
+  - id: ci-optional
+    content: GitHub Actions rustfmt/clippy/test (optional; Nix flake check exists today)
+    status: pending
 isProject: false
 ---
 
 # Turing machine (Rust + web animation)
+
+## Status snapshot (2025-12-27)
+
+| Area               | State          | Notes                                                                                        |
+| ------------------ | -------------- | -------------------------------------------------------------------------------------------- |
+| **Phase 1**        | **Done**       | Core, DOT, workspace crates, README.                                                         |
+| **Workspace**      | Done           | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/) stub. |
+| **tm-core**        | Done           | Includes [`dot.rs`](crates/tm-core/src/dot.rs) (`write_dot`), DOT snapshot test.             |
+| **tm-cli**         | Done (phase 2) | `validate`, `dot`, `run` with `--max-steps` / `--trace`.                                     |
+| **tm-wasm / web**  | Pending        | Stub crate only; no `wasm-bindgen` API or `web/` yet.                                        |
+| **Docs / tooling** | Partial        | README + CLI; [`flake.nix`](flake.nix) still packages `tm-core` only; no GitHub Actions.     |
+
+**Next recommended slice:** `tm-wasm` bindings → minimal web loader (phase 3).
 
 ## Goals
 
@@ -88,11 +104,11 @@ Header row: first column is the read symbol (header label ignored); remaining he
 
 **Init schema** (YAML or JSON — identical keys; one serde `InitConfig` type):
 
-| Field   | Type              | Required | Notes                                              |
-| ------- | ----------------- | -------- | -------------------------------------------------- |
-| `state` | string            | yes      | Initial state label                                |
-| `tape`  | string            | yes      | Initial tape contents (left-to-right from index 0) |
-| `blank` | string (one char) | no       | Default `_`                                        |
+| Field   | Type              | Required | Notes                                                             |
+| ------- | ----------------- | -------- | ----------------------------------------------------------------- |
+| `state` | string or integer | yes      | Initial state label (`1` → `"1"`)                                 |
+| `tape`  | string or object  | yes      | Linear, split (`left`/`right`, `\|` string), repeats — see README |
+| `blank` | string (one char) | no       | Default `_`                                                       |
 
 **Example init (YAML)** — [`examples/binary_add/init.yaml`](examples/binary_add/init.yaml):
 
@@ -225,13 +241,13 @@ sequenceDiagram
 
 ## Incremental delivery
 
-| Phase          | Deliverable                                                                      |
-| -------------- | -------------------------------------------------------------------------------- |
-| **1** (done)   | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec |
-| **2**          | `tm-cli` validate/dot/run; example `dot` output                                  |
-| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         |
-| **4**          | Play/pause + `STEPS_PER_SEC`; diagram tab with WASM Graphviz layout              |
-| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    |
+| Phase          | Deliverable                                                                      | Status                                                                          |
+| -------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                                                                        |
+| **2**          | `tm-cli` validate/dot/run; example `dot` output                                  | **Done** (README `dot` invocations; optional checked-in `.dot` files not added) |
+| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | Not started                                                                     |
+| **4**          | Play/pause + `STEPS_PER_SEC`; diagram tab with WASM Graphviz layout              | Not started                                                                     |
+| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started                                                                     |
 
 ## Tooling and quality
 

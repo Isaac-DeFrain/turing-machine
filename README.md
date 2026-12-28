@@ -2,21 +2,23 @@
 
 Deterministic single-tape Turing machine simulator:
 
-- transition rules in CSV
-- initial configuration in YAML or JSON
-- rust core for CLI
-- WASM for browser front ends
+- transition rules `.csv`
+- initial config `.json` or `.yaml`
+- Rust library (`tm-core`) and CLI (`tm`)
+- `tm-wasm` stub for a future browser UI (not wired into the Cargo workspace yet)
 
-## CSV rules format
+## CSV transition rules format
 
-The first row is a header. The first column (any header name) is the **read/head symbol** for each row. Each remaining column header is a **state name** (any string without `,`).
+The first row is a header.
+The first column represents the **tape symbols**, the possible symbols for the head to read.
+Each remaining column header is a **state name** (any string without `,`).
 
 Internally, states are assigned stable numeric ids in first-seen order (column headers left to right, then `nextState` labels as they appear in cells). The simulator keeps a two-way map between those ids and the string labels.
 
 | Column (example) | Meaning                                                                |
-| ---------------- | ---------------------------------------------------------------------- |
-| (head)           | Tape symbol for this row (one character); header name is ignored.      |
-| `idle`, `2`, …   | Transition when the machine is in that state and reads the row symbol. |
+| :--------------: | ---------------------------------------------------------------------- |
+|       head       | Tape symbol for this row (one character); header name is ignored.      |
+| `idle`, `2`, ... | Transition when the machine is in that state and reads the row symbol. |
 
 Each data row starts with the **read/head symbol** for that row. A cell is either empty (no transition for that `(head, state)` pair) or:
 
@@ -24,7 +26,7 @@ Each data row starts with the **read/head symbol** for that row. A cell is eithe
 write|D|nextState
 ```
 
-- `write` — one Unicode character written at the head.
+- `write` — one non-control Unicode character written at the head.
 - `D` — `L` or `R` (move head left or right).
 - `nextState` — state label (same vocabulary as column headers; must not contain `,`).
 
@@ -42,20 +44,21 @@ head,a,b,c
 
 ## Init format (YAML or JSON)
 
-Both formats deserialize to the same schema:
+Both formats deserialize to the same schema. With `-i`, the file extension must be `.yaml`, `.yml`, or `.json`.
 
 | Field   | Type              | Required | Notes                                                                  |
 | ------- | ----------------- | -------- | ---------------------------------------------------------------------- |
 | `state` | string or integer | yes      | Initial state label (must appear in the rules); `1` is `"1"`.          |
 | `tape`  | string or object  | yes      | Initial tape (see below). Index `0` is always the cell under the head. |
-| `blank` | string (one char) | no       | Default `_`. Implicit tape cells use this symbol.                      |
+| `blank` | string (one char) | no       | Default U+0000 (`\0`). Implicit tape cells use this symbol.            |
 
 **Tape forms** (YAML or JSON):
 
 - **Linear** — `"1011"` places symbols at indices `0..` with the head on index `0`.
-- **Split string** — `"aacb|adccad"` places `aacb` on negative indices (`-len..-1`), `adccad` from `0`, head on `0`.
+- **Head marker** — `"10|11"` uses `|` to mark the head cell; text before `|` sits at negative indices, text after from index `0`, with the head on `0`.
+- **Head marker with repeats** — `"xy<abc|def>01"`: optional prefix `xy` is the left `repeat`, `<abc|def>` is the finite left/right segments around the head, optional suffix `01` is the right `repeat`.
 - **Split object** — `left` / `right` keys with the same layout as the split string.
-- **Repeating sides** — `left-repeat` / `right-repeat`, or a nested `repeat` under each side, supply patterns that tile infinitely beyond any finite segment (or from the head when only repeat is set). A side may be a string, or an object with optional `segment` and `repeat`.
+- **Repeating sides** — set `repeat` (and optional `segment`) only under nested `left:` / `right:` objects; patterns tile infinitely beyond any finite segment (or from the head when only `repeat` is set). A side may also be a plain string for a finite segment only (see [`examples/rule_110/init.yaml`](examples/rule_110/init.yaml)).
 
 ```yaml
 tape:
@@ -64,15 +67,27 @@ tape:
 ```
 
 ```yaml
-tape:
-  left:
-    segment: aacb
-    repeat: xy
-  right:
-    repeat: adccad
+tape: "xy<abc|def>01"
 ```
 
-See [examples](/examples/)
+is equivalent to
+
+```yaml
+tape:
+  left:
+    segment: abc
+    repeat: xy
+  right:
+    segment: def
+    repeat: "01"
+```
+
+Bundled examples:
+
+| Directory                                      | Notes                                            |
+| ---------------------------------------------- | ------------------------------------------------ |
+| [`examples/binary_add/`](examples/binary_add/) | Two-number binary add on a linear tape           |
+| [`examples/rule_110/`](examples/rule_110/)     | Rule 110–style machine with repeating tape sides |
 
 ## Semantics
 
@@ -84,56 +99,57 @@ Tape characters in the init string must appear as read/head symbols in the CSV (
 
 ## Graphviz DOT
 
-`tm-core` emits a `digraph` with one node per state, edges labeled `{read} -> {write}; L` or `R`, and (when init is loaded) an entry arrow and thicker border on the initial state:
+`tm-core` emits a styled `digraph` (Helvetica, light fills, curved spline edges): one node per state, edges labeled `{read} → {write}; L` or `R`, and (from init) a labeled start node (tape symbol under the head) with an entry arrow to the initial state, highlighted in green.
 
-Render offline (requires [Graphviz](https://graphviz.org/) `dot` on `PATH`, or `nix develop` in this repo).
-`-o` is an output directory; the last path segment names the files (`path/graph` → `path/graph/graph.dot` and, with `--svg`, `path/graph/graph.svg`):
+The `dot` subcommand loads rules and init like `run` and `validate`. With `-o DIR`, it creates `DIR` if needed and writes `DIR/{name}.dot`, where `{name}` is the last path segment of `DIR` (for example `-o graph` → `graph/graph.dot`). With `--svg`, it also runs Graphviz `dot -Tsvg` to write `DIR/{name}.svg` (`--svg` requires `-o`). Without `-o`, DOT is written to stdout.
 
-```bash
-tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph --svg
-```
-
-DOT only (stdout if `-o` is omitted):
+Graphviz `dot` must be on `PATH` for `--svg` (included in `nix develop`).
 
 ```bash
-tm dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph
+cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o graph --svg
+cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
 ```
 
 ## Crate layout
 
-| Crate     | Role                                             |
-| --------- | ------------------------------------------------ |
-| `tm-core` | Parsing, `Machine::step`, snapshots, `write_dot` |
-| `tm-cli`  | `validate`, `dot`, `run`                         |
-| `tm-wasm` | Workspace stub for browser bindings (phase 3)    |
+| Crate / path     | Role                                                               |
+| ---------------- | ------------------------------------------------------------------ |
+| `tm-core`        | Workspace member: parsing, `Machine::step`, snapshots, `write_dot` |
+| `tm-cli`         | Workspace member: `validate`, `dot`, `run` (binary name `tm`)      |
+| `crates/tm-wasm` | Stub re-export of `tm-core`; not a workspace member yet            |
 
-The web UI is planned in a later phase.
+A browser UI is planned for a later phase; there is no `web/` package in the repo today.
 
 ## CLI
 
+Subcommands: `validate`, `dot`, `run`. Load rules and init with either `-d` / `--dir` (reads `DIR/rules.csv` and `DIR/init.yaml`, `init.yml`, or `init.json`) or `-r` / `--rules` plus `-i` / `--init`. `run` also accepts `--max-steps` and `--trace`.
+
 ```bash
+cargo run -p tm-cli -- validate -d examples/binary_add/
+cargo run -p tm-cli -- dot -d examples/binary_add/ -o graph --svg
+cargo run -p tm-cli -- run -d examples/binary_add/ --trace
 cargo run -p tm-cli -- validate -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml
-cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml -o path/graph --svg
-cargo run -p tm-cli -- run -r examples/binary_add/rules.csv -i examples/binary_add/init.yaml --trace
 ```
+
+After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/release/tm` with `--release`).
 
 ## Development
 
-With Nix (flake uses `nixos-unstable` and `flake-utils` default systems):
+With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
 
 ```bash
-nix develop
-nix build
-nix flake check --all-systems
+nix develop   # rustc, cargo, graphviz, just, …
+just build
+just lint
+just test
+just svg      # writes svg/<example>/ from examples/*/
+nix build     # packages tm-core only
+nix flake check
 ```
 
-Or plain Cargo:
+[`justfile`](justfile) recipes: `build`, `lint`, `test`, `svg`. `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
-```bash
-cargo test
-cargo fmt --all
-cargo clippy --all-targets -- -D warnings
-```
+Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 
 ## License
 

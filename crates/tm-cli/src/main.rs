@@ -3,8 +3,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use clap::{Parser, Subcommand};
-use tm_core::{load_from_paths, Machine, StepResult};
+use clap::{Args, Parser, Subcommand};
+use tm_core::{load_from_paths, Machine, StepResult, TmError};
 
 #[derive(Parser)]
 #[command(
@@ -17,21 +17,55 @@ struct Cli {
     command: Commands,
 }
 
+#[derive(Args)]
+struct RulesInitArgs {
+    /// Machine directory: `rules.csv` and `init.yaml` / `init.yml` / `init.json`.
+    #[arg(short = 'd', long, value_name = "DIR", conflicts_with_all = ["rules", "init"])]
+    dir: Option<PathBuf>,
+    #[arg(
+        short = 'r',
+        long,
+        value_name = "RULES.csv",
+        requires = "init",
+        conflicts_with = "dir"
+    )]
+    rules: Option<PathBuf>,
+    #[arg(
+        short = 'i',
+        long,
+        value_name = "INIT",
+        requires = "rules",
+        conflicts_with = "dir"
+    )]
+    init: Option<PathBuf>,
+}
+
+impl RulesInitArgs {
+    fn resolve(&self) -> tm_core::Result<(PathBuf, PathBuf)> {
+        match (&self.dir, &self.rules, &self.init) {
+            (Some(dir), None, None) => paths_from_dir(dir),
+            (None, Some(rules), Some(init)) => Ok((rules.clone(), init.clone())),
+            (None, None, None) => Err(cli_usage(
+                "provide -d <DIR> or both -r <RULES.csv> and -i <INIT>",
+            )),
+            _ => Err(cli_usage(
+                "use -d <DIR> alone, or both -r <RULES.csv> and -i <INIT>",
+            )),
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum Commands {
     /// Parse rules and init; exit 0 if valid.
     Validate {
-        #[arg(short = 'r', long, value_name = "RULES.csv")]
-        rules: PathBuf,
-        #[arg(short = 'i', long, value_name = "INIT")]
-        init: PathBuf,
+        #[command(flatten)]
+        inputs: RulesInitArgs,
     },
     /// Write Graphviz DOT for the transition table.
     Dot {
-        #[arg(short = 'r', long, value_name = "RULES.csv")]
-        rules: PathBuf,
-        #[arg(short = 'i', long, value_name = "INIT")]
-        init: PathBuf,
+        #[command(flatten)]
+        inputs: RulesInitArgs,
         /// Output directory; writes `{name}.dot` (and `{name}.svg` with `--svg`) where `name` is the last path segment.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
@@ -41,10 +75,8 @@ enum Commands {
     },
     /// Run until halt or --max-steps.
     Run {
-        #[arg(short = 'r', long, value_name = "RULES.csv")]
-        rules: PathBuf,
-        #[arg(short = 'i', long, value_name = "INIT")]
-        init: PathBuf,
+        #[command(flatten)]
+        inputs: RulesInitArgs,
         #[arg(long)]
         max_steps: Option<u64>,
         #[arg(long)]
@@ -61,30 +93,74 @@ fn main() {
 
 fn run() -> tm_core::Result<()> {
     match Cli::parse().command {
-        Commands::Validate { rules, init } => {
+        Commands::Validate { inputs } => {
+            let (rules, init) = inputs.resolve()?;
             load_from_paths(&rules, &init)?;
             Ok(())
         }
         Commands::Dot {
-            rules,
-            init,
+            inputs,
             output,
             svg,
         } => {
+            let (rules, init) = inputs.resolve()?;
             let machine = load_from_paths(&rules, &init)?;
             run_dot(&machine, output.as_deref(), svg)
         }
         Commands::Run {
-            rules,
-            init,
+            inputs,
             max_steps,
             trace,
         } => {
+            let (rules, init) = inputs.resolve()?;
             let mut machine = load_from_paths(&rules, &init)?;
+
             run_machine(&mut machine, max_steps, trace)?;
             Ok(())
         }
     }
+}
+
+fn paths_from_dir(dir: &Path) -> tm_core::Result<(PathBuf, PathBuf)> {
+    let rules = dir.join("rules.csv");
+    if !rules.is_file() {
+        return Err(missing_in_dir(dir, &rules, "rules.csv"));
+    }
+
+    let init = find_init_in_dir(dir)?;
+    Ok((rules, init))
+}
+
+fn find_init_in_dir(dir: &Path) -> tm_core::Result<PathBuf> {
+    for name in ["init.yaml", "init.yml", "init.json"] {
+        let path = dir.join(name);
+        if path.is_file() {
+            return Ok(path);
+        }
+    }
+
+    Err(TmError::Init(format!(
+        "no init file in {} (expected init.yaml, init.yml, or init.json)",
+        dir.display()
+    )))
+}
+
+fn missing_in_dir(dir: &Path, path: &Path, expected: &str) -> TmError {
+    TmError::Io {
+        path: path.to_path_buf(),
+        source: io::Error::new(
+            io::ErrorKind::NotFound,
+            format!(
+                "expected {expected} in {} (got {})",
+                dir.display(),
+                path.display()
+            ),
+        ),
+    }
+}
+
+fn cli_usage(message: &str) -> TmError {
+    TmError::Output(io::Error::new(io::ErrorKind::InvalidInput, message))
 }
 
 fn run_dot(machine: &Machine, output: Option<&Path>, svg: bool) -> tm_core::Result<()> {
@@ -114,12 +190,12 @@ fn run_dot(machine: &Machine, output: Option<&Path>, svg: bool) -> tm_core::Resu
                 format!("output directory must have a name: {}", dir.display()),
             ))
         })?;
-
     let dot_path = dir.join(format!("{stem}.dot"));
     let mut file = File::create(&dot_path).map_err(|source| tm_core::TmError::Io {
         path: dot_path.clone(),
         source,
     })?;
+
     machine.write_dot(&mut file)?;
 
     if svg {
@@ -183,9 +259,11 @@ fn run_machine(machine: &mut Machine, max_steps: Option<u64>, trace: bool) -> tm
                 break;
             }
         }
+
         if machine.is_halted() {
             break;
         }
     }
+
     Ok(())
 }

@@ -1,8 +1,121 @@
-//! Browser WASM bindings (`wasm-bindgen`) are planned for phase 3.
+//! Browser WASM bindings for [`tm_core::Machine`].
 
-pub use tm_core;
+use tm_core::{load_from_strings, InitFormat, Machine, Result, TmError};
+use wasm_bindgen::prelude::*;
+
+fn js_err(err: TmError) -> JsValue {
+    JsValue::from_str(&err.to_string())
+}
+
+fn parse_init_format(s: &str) -> std::result::Result<InitFormat, JsValue> {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "yaml" | "yml" => Ok(InitFormat::Yaml),
+        "json" => Ok(InitFormat::Json),
+        _ => Err(JsValue::from_str(
+            "init_format must be \"yaml\", \"yml\", or \"json\"",
+        )),
+    }
+}
+
+fn machine_from_strings(rules_csv: &str, init_str: &str, format: InitFormat) -> Result<Machine> {
+    load_from_strings(rules_csv, init_str, format)
+}
+
+fn snapshot_json(machine: &Machine) -> Result<String> {
+    serde_json::to_string(&machine.snapshot()).map_err(|e| TmError::Init(e.to_string()))
+}
+
+fn step_json(machine: &mut Machine) -> Result<String> {
+    let result = machine.step();
+    serde_json::to_string(&result).map_err(|e| TmError::Init(e.to_string()))
+}
+
+fn dot_string(machine: &Machine) -> Result<String> {
+    let mut buf = Vec::new();
+    machine.write_dot(&mut buf)?;
+    String::from_utf8(buf).map_err(|e| TmError::Init(e.to_string()))
+}
+
+/// Live machine plus source text for [`WasmMachine::reset`].
+#[wasm_bindgen]
+pub struct WasmMachine {
+    machine: Machine,
+    rules_csv: String,
+    init_str: String,
+    init_format: InitFormat,
+}
+
+#[wasm_bindgen]
+impl WasmMachine {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        rules_csv: &str,
+        init_str: &str,
+        init_format: &str,
+    ) -> std::result::Result<WasmMachine, JsValue> {
+        let format = parse_init_format(init_format)?;
+        let machine = machine_from_strings(rules_csv, init_str, format).map_err(js_err)?;
+        Ok(Self {
+            machine,
+            rules_csv: rules_csv.to_string(),
+            init_str: init_str.to_string(),
+            init_format: format,
+        })
+    }
+
+    /// One transition; returns JSON [`StepResult`].
+    pub fn step(&mut self) -> std::result::Result<String, JsValue> {
+        step_json(&mut self.machine).map_err(js_err)
+    }
+
+    /// Current [`Snapshot`] as JSON.
+    pub fn snapshot(&self) -> std::result::Result<String, JsValue> {
+        snapshot_json(&self.machine).map_err(js_err)
+    }
+
+    /// Graphviz DOT for the current machine (initial state + symbol under head).
+    pub fn dot(&self) -> std::result::Result<String, JsValue> {
+        dot_string(&self.machine).map_err(js_err)
+    }
+
+    /// Tape symbols from `left` through `right` inclusive (head-centered UI window).
+    pub fn tape_render(&self, left: i32, right: i32) -> String {
+        self.machine.tape_string(left, right)
+    }
+
+    /// Rebuild from the same rules/init strings passed to the constructor.
+    pub fn reset(&mut self) -> std::result::Result<(), JsValue> {
+        self.machine = machine_from_strings(&self.rules_csv, &self.init_str, self.init_format)
+            .map_err(js_err)?;
+        Ok(())
+    }
+}
 
 /// Crate version string for packaging checks.
-pub fn version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+#[wasm_bindgen]
+pub fn version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RULES: &str = include_str!("../../../examples/binary_add/rules.csv");
+    const INIT: &str = include_str!("../../../examples/binary_add/init.yaml");
+
+    #[test]
+    fn wasm_api_roundtrip_binary_add() {
+        let mut m = WasmMachine::new(RULES, INIT, "yaml").expect("init");
+        let snap: serde_json::Value =
+            serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
+        assert_eq!(snap["state"], "a");
+        assert_eq!(snap["halted"], false);
+
+        let step: serde_json::Value = serde_json::from_str(&m.step().expect("step")).expect("json");
+        assert_eq!(step["kind"], "applied");
+
+        let dot = m.dot().expect("dot");
+        assert!(dot.contains("digraph tm"));
+    }
 }

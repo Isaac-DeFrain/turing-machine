@@ -1,0 +1,11 @@
+{
+  "state": 1,
+  "tape": {
+    "left": {
+      "repeat": "aacb"
+    },
+    "right": {
+      "repeat": "adccad"
+    }
+  }
+}

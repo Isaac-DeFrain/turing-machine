@@ -1,7 +1,42 @@
-use tm_core::{load_from_paths, load_from_strings, Direction, InitFormat, StepResult};
+use tm_core::{
+    load_from_paths, load_from_strings, parse_init_str, Direction, InitFormat, StepResult,
+    TapeInit, TapeLayout,
+};
 
 const RULES: &str = include_str!("../../../examples/rule_110/rules.csv");
 const INIT_YAML: &str = include_str!("../../../examples/rule_110/init.yaml");
+const INIT_JSON: &str = include_str!("../../../examples/rule_110/init.json");
+
+#[test]
+fn example_init_head_start_symbol_index_zero() {
+    let cfg = parse_init_str(INIT_YAML, InitFormat::Yaml).expect("yaml parse");
+    assert_eq!(
+        cfg.tape,
+        TapeInit {
+            layout: TapeLayout::Repeat {
+                left: String::new(),
+                right: String::new(),
+                repeat_left: Some("aacb".into()),
+                repeat_right: Some("adccad".into()),
+            },
+        }
+    );
+
+    let machine = load_from_strings(RULES, INIT_YAML, InitFormat::Yaml).expect("load");
+    assert_eq!(machine.head, 0);
+    assert_eq!(machine.tape.read(0).as_char(), 'a');
+    assert_eq!(machine.tape.read(-1).as_char(), 'a');
+}
+
+#[test]
+fn loads_yaml_and_json_init() {
+    let from_yaml = load_from_strings(RULES, INIT_YAML, InitFormat::Yaml).expect("yaml load");
+    let from_json = load_from_strings(RULES, INIT_JSON, InitFormat::Json).expect("json load");
+
+    assert_eq!(from_yaml.state, 1);
+    assert_eq!(from_json.state, 1);
+    assert_eq!(from_yaml.snapshot(), from_json.snapshot());
+}
 
 #[test]
 fn loads_from_example_paths() {

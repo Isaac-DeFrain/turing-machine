@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::error::{Result, TmError};
 use crate::state_map::StateMap;
 use crate::types::{Direction, StateId, Sym, Transition};
+use crate::HEAD_SYMBOL;
 
 #[derive(Clone, Debug)]
 pub struct TransitionTable {
@@ -132,7 +133,7 @@ fn parse_cell(
     read: Sym,
     state_map: &mut StateMap,
 ) -> Result<Transition> {
-    let parts: Vec<&str> = cell.split('|').collect();
+    let parts: Vec<&str> = cell.split(HEAD_SYMBOL).collect();
     if parts.len() != 3 {
         return Err(TmError::Table(format!(
             "cell for (read {read}, state {}): expected `write|L or R|nextState`, got {cell:?}",
@@ -192,6 +193,26 @@ mod tests {
         let csv = "head,1\na,1|Z|2\n";
         let err = parse_rules_csv(csv).unwrap_err();
         assert!(matches!(err, TmError::Table(_)));
+    }
+
+    #[test]
+    fn rejects_multi_char_read_symbol() {
+        let csv = "head,1\nab,1|R|1\n";
+        let err = parse_rules_csv(csv).unwrap_err();
+        let TmError::Table(msg) = err else {
+            panic!("expected table error");
+        };
+        assert!(msg.contains("expected one character"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_multi_char_write_symbol() {
+        let csv = "head,1\na,ab|R|1\n";
+        let err = parse_rules_csv(csv).unwrap_err();
+        let TmError::Table(msg) = err else {
+            panic!("expected table error");
+        };
+        assert!(msg.contains("expected one character"), "{msg}");
     }
 
     #[test]

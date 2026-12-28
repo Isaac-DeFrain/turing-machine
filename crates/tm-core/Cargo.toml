@@ -15,3 +15,6 @@ thiserror = "2.0.24"
 [features]
 default = ["serde"]
 serde = []
+
+[dev-dependencies]
+proptest = "1.12.0"

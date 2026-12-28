@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e3dc8a2170943de600ab504a30ce06f8e7d8c71321a157e6469ea87ef2de52f0 # shrinks to csv = "read,V7AXfTM\n},\ns,||L|V7AXfTM\n*,\n/,\n", blank = Sym('='), max_steps = 28
+cc eb86d9103794657060d56c3c8bad9248fffcdcca505e9508054858a0595d9cbb # shrinks to csv = "read,0\n펬,\"|L|0\n"
+cc 07b8a2349bd0118fab5cb2eaa38ef60bb2eceb53dad9e7a371f53a19f123042d # shrinks to csv = "read,ITOIXAdhh959_T\n<,\n`,\ne,\n ,\n"
+cc 79528b53fd37bf8002bcb19b49effcf8561059dda6f28a93b4a6e39edfeaf7d4 # shrinks to csv = "read,_g_p\n=,\ni,\n?,\n<,\u{a0}|L|_g_p\n", blank = Sym('\u{202e}'), max_steps = 28

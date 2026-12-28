@@ -68,6 +68,27 @@ impl StateMap {
 mod tests {
     use super::*;
 
+    use proptest::prelude::*;
+
+    use crate::proptest_gen::arb_state_label;
+
+    proptest! {
+        #[test]
+        fn validate_accepts_generated_labels(label in arb_state_label()) {
+            validate_state_label(&label).expect("generated label");
+        }
+
+        #[test]
+        fn intern_roundtrips(label in arb_state_label()) {
+            let mut map = StateMap::default();
+            let id = map.intern(&label).expect("intern");
+
+            prop_assert_eq!(map.label(id), Some(label.as_str()));
+            prop_assert_eq!(map.id(&label), Some(id));
+            prop_assert_eq!(map.intern(&label).expect("re-intern"), id);
+        }
+    }
+
     #[test]
     fn round_trips_labels() {
         let mut map = StateMap::default();

@@ -11,7 +11,7 @@ pub struct Sym(char);
 
 impl Sym {
     pub fn new(c: char) -> Result<Self, String> {
-        if c.is_control() && c != '\t' {
+        if c.is_control() {
             return Err(format!("invalid control symbol U+{:04X}", c as u32));
         }
         Ok(Self(c))
@@ -26,9 +26,11 @@ impl Sym {
         let first = chars
             .next()
             .ok_or_else(|| format!("{context}: empty symbol"))?;
+
         if chars.next().is_some() {
             return Err(format!("{context}: expected one character, got {s:?}"));
         }
+
         Self::new(first)
     }
 }
@@ -68,4 +70,61 @@ pub struct Transition {
     pub write: Sym,
     pub dir: Direction,
     pub next: StateId,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use proptest::prelude::*;
+
+    use crate::proptest_gen::{arb_direction, arb_sym};
+
+    proptest! {
+        #[test]
+        fn direction_parse_roundtrips(dir in arb_direction()) {
+            let s = match dir {
+                Direction::L => "L",
+                Direction::R => "R",
+            };
+            prop_assert_eq!(Direction::parse(s).expect("parse"), dir);
+            prop_assert_eq!(dir.delta(), match dir {
+                Direction::L => -1,
+                Direction::R => 1,
+            });
+        }
+        #[test]
+        fn parse_one_roundtrips_valid_sym(sym in arb_sym()) {
+            let s = sym.as_char().to_string();
+            let parsed = Sym::parse_one(&s, "test").expect("single-scalar string");
+            prop_assert_eq!(parsed, sym);
+        }
+
+        #[test]
+        fn parse_one_rejects_two_scalar_string(a in arb_sym(), b in arb_sym()) {
+            let s = format!("{}{}", a.as_char(), b.as_char());
+            prop_assert!(Sym::parse_one(&s, "test").is_err());
+        }
+
+        #[test]
+        fn new_rejects_generated_control_chars(c in any::<char>().prop_filter("control", |c| c.is_control())) {
+            prop_assert!(Sym::new(c).is_err());
+            prop_assert!(Sym::parse_one(&c.to_string(), "test").is_err());
+        }
+    }
+
+    #[test]
+    fn parse_one_rejects_empty() {
+        let err = Sym::parse_one("", "blank").unwrap_err();
+        assert!(err.contains("empty symbol"), "{err}");
+    }
+
+    #[test]
+    fn parse_one_rejects_multiple_scalars() {
+        let err = Sym::parse_one("ab", "read column").unwrap_err();
+        assert!(err.contains("expected one character"), "{err}");
+
+        let err = Sym::parse_one("10", "write symbol").unwrap_err();
+        assert!(err.contains("expected one character"), "{err}");
+    }
 }

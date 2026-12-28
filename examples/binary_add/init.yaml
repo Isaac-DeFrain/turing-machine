@@ -1,3 +1,2 @@
 state: "a"
-tape: "1011"
-blank: "_"
+tape: "10|11"

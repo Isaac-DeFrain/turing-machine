@@ -46,6 +46,7 @@
           statix
           deadnix
           graphviz
+          just
           shellcheck
           shfmt
         ];

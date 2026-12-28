@@ -51,8 +51,8 @@ fn dot_node_id(label: &str) -> String {
 fn format_start_node_attrs(head_read: Sym) -> String {
     let label = escape_dot_string(&head_read.to_string());
     format!(
-        "[shape=box, label=\"{label}\", style=filled, fillcolor=\"#f4f4f5\", color=\"#71717a\", \
-         fontname=\"Helvetica\", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1]"
+        "[shape=box, label=\"{label}\", style=filled, fillcolor=\"#ffffff\", color=\"#27272a\", \
+         fontname=\"Helvetica\", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1.5]"
     )
 }
 
@@ -211,7 +211,7 @@ digraph tm {
   graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
-  __start__ [shape=box, label="0", style=filled, fillcolor="#f4f4f5", color="#71717a", fontname="Helvetica", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1];
+  __start__ [shape=box, label="0", style=filled, fillcolor="#ffffff", color="#27272a", fontname="Helvetica", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1.5];
   __start__ -> "1";
   "1" [fillcolor="#dcfce7", color="#16a34a", penwidth=2];
   "2";

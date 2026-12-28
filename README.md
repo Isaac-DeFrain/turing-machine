@@ -20,7 +20,7 @@ Internally, states are assigned stable numeric ids in first-seen order (column h
 |       head       | Tape symbol for this row (one character); header name is ignored.      |
 | `idle`, `2`, ... | Transition when the machine is in that state and reads the row symbol. |
 
-Each data row starts with the **read/head symbol** for that row. A cell is either empty (no transition for that `(head, state)` pair) or:
+A cell is either empty (no transition for that `(head, state)` pair) or:
 
 ```text
 write|D|nextState
@@ -89,6 +89,16 @@ Bundled examples:
 | [`examples/binary_add/`](examples/binary_add/) | Two-number binary add on a linear tape           |
 | [`examples/rule_110/`](examples/rule_110/)     | Rule 110–style machine with repeating tape sides |
 
+State diagrams (from each example’s rules and init; regenerate with `just examples`):
+
+**[`binary_add`](examples/binary_add/)**
+
+![binary_add state diagram](svg/binary_add/binary_add.svg)
+
+**[`rule_110`](examples/rule_110/)**
+
+![rule_110 state diagram](svg/rule_110/rule_110.svg)
+
 ## Semantics
 
 - **Tape**: sparse `i32 → symbol` map; unwritten cells behave as `blank`.
@@ -147,7 +157,7 @@ nix build     # packages tm-core only
 nix flake check
 ```
 
-[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `svg` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh)). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
+[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `svg/<name>/`). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

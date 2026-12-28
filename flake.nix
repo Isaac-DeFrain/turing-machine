@@ -25,6 +25,7 @@
           license = with licenses; [ mit asl20 ];
         };
       };
+
     in {
       packages = {
         default = tm-core;
@@ -49,6 +50,8 @@
           just
           shellcheck
           shfmt
+          lld
+          wasm-pack
         ];
         RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
       };

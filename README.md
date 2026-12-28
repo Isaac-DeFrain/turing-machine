@@ -122,13 +122,17 @@ cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_a
 
 ## Crate layout
 
-| Crate / path     | Role                                                               |
-| ---------------- | ------------------------------------------------------------------ |
-| `tm-core`        | Workspace member: parsing, `Machine::step`, snapshots, `write_dot` |
-| `tm-cli`         | Workspace member: `validate`, `dot`, `run` (binary name `tm`)      |
-| `crates/tm-wasm` | Stub re-export of `tm-core`; not a workspace member yet            |
+| Crate / path | Role                                                                     |
+| ------------ | ------------------------------------------------------------------------ |
+| `tm-core`    | Workspace member: parsing, `Machine::step`, snapshots, `write_dot`       |
+| `tm-cli`     | Workspace member: `validate`, `dot`, `run` (binary name `tm`)            |
+| `tm-wasm`    | Workspace member: `WasmMachine` (`wasm-bindgen`) for a future browser UI |
 
-A browser UI is planned for a later phase; there is no `web/` package in the repo today.
+A `web/` front end is planned next. From `nix develop` (provides `lld` / `wasm-ld` and `wasm-pack`):
+
+```bash
+just web   # wasm-pack output → crates/tm-wasm/pkg/
+```
 
 ## CLI
 
@@ -153,6 +157,7 @@ just build
 just lint
 just test
 just examples # writes svg/<example>/ from examples/*/
+just web      # WASM pkg for the browser UI
 nix build     # packages tm-core only
 nix flake check
 ```

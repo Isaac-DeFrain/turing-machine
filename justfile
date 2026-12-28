@@ -9,6 +9,7 @@ build:
 lint:
     cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
+    cargo machete
     shellcheck scripts/*.sh
     shfmt -d -i 2 -bn -ci scripts
 

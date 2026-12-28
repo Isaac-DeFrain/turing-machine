@@ -27,6 +27,7 @@ impl InitState {
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct InitConfig {
     pub state: InitState,
     #[serde(deserialize_with = "crate::tape_init::serde_field::deserialize")]
@@ -67,6 +68,7 @@ pub fn parse_init_str(s: &str, format: InitFormat) -> Result<InitConfig> {
         InitFormat::Yaml => serde_yaml::from_str(s).map_err(|e| TmError::Init(e.to_string()))?,
         InitFormat::Json => serde_json::from_str(s).map_err(|e| TmError::Init(e.to_string()))?,
     };
+
     validate_init_config(&config)?;
     Ok(config)
 }
@@ -87,6 +89,7 @@ pub fn load_from_paths(rules: &Path, init: &Path) -> Result<Machine> {
         path: init.to_path_buf(),
         source,
     })?;
+
     let format = InitFormat::from_path(init)?;
     load_from_strings(&rules_text, &init_text, format)
 }
@@ -102,9 +105,11 @@ pub fn detect_init_format_heuristic(s: &str) -> Result<InitFormat> {
     if trimmed.starts_with('{') {
         return Ok(InitFormat::Json);
     }
+
     if trimmed.starts_with("state:") || trimmed.contains('\n') {
         return Ok(InitFormat::Yaml);
     }
+
     Err(TmError::Init(
         "ambiguous init text: use explicit InitFormat or a .json/.yaml file".into(),
     ))
@@ -113,6 +118,13 @@ pub fn detect_init_format_heuristic(s: &str) -> Result<InitFormat> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_blank_is_underscore() {
+        let yaml = "state: \"1\"\ntape: \"1011\"\n";
+        let cfg = parse_init_str(yaml, InitFormat::Yaml).unwrap();
+        assert_eq!(cfg.blank, "_");
+    }
 
     #[test]
     fn yaml_and_json_equivalent() {
@@ -124,11 +136,22 @@ mod tests {
     }
 
     #[test]
+    fn rejects_multi_char_blank() {
+        let yaml = "state: \"1\"\ntape: \"a\"\nblank: \"__\"\n";
+        let err = parse_init_str(yaml, InitFormat::Yaml).unwrap_err();
+        let TmError::Init(msg) = err else {
+            panic!("expected init error");
+        };
+        assert!(msg.contains("expected one character"), "{msg}");
+    }
+
+    #[test]
     fn state_accepts_int_label() {
         let yaml = "state: 1\ntape: \"1011\"\nblank: \"_\"\n";
         let json = r#"{"state":1,"tape":"1011","blank":"_"}"#;
         let from_yaml = parse_init_str(yaml, InitFormat::Yaml).unwrap();
         let from_json = parse_init_str(json, InitFormat::Json).unwrap();
+
         assert_eq!(from_yaml.state, InitState::Int(1));
         assert_eq!(from_json.state, InitState::Int(1));
         assert_eq!(from_yaml.state.label(), "1");

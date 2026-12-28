@@ -14,9 +14,7 @@ pub struct Tape {
     pub blank: Sym,
     repeat_left: Option<Vec<Sym>>,
     repeat_right: Option<Vec<Sym>>,
-    /// Smallest explicit index on the left side, or `0` when there is no finite left segment.
     left_finite_start: i32,
-    /// One past the last explicit index on the right, or `0` when there is no finite right segment.
     right_finite_end: i32,
 }
 
@@ -68,6 +66,13 @@ impl Tape {
         }
         out
     }
+
+    /// Construct a tape from a parsed init layout (used by tests and property generators).
+    pub fn from_layout(blank: Sym, layout: &TapeLayout) -> std::result::Result<Self, String> {
+        let mut tape = Self::new(blank);
+        apply_tape_init(&mut tape, layout)?;
+        Ok(tape)
+    }
 }
 
 fn parse_tape_chars(s: &str, context: &str) -> std::result::Result<Vec<Sym>, String> {
@@ -83,6 +88,7 @@ fn write_segment(tape: &mut Tape, start: i32, chars: &str) -> std::result::Resul
             tape.write(start + offset as i32, sym);
         }
     }
+
     Ok(())
 }
 
@@ -93,7 +99,7 @@ fn apply_tape_init(tape: &mut Tape, layout: &TapeLayout) -> std::result::Result<
             tape.right_finite_end = s.chars().count() as i32;
             write_segment(tape, 0, s)?;
         }
-        TapeLayout::Split {
+        TapeLayout::Repeat {
             left,
             right,
             repeat_left,
@@ -108,7 +114,6 @@ fn apply_tape_init(tape: &mut Tape, layout: &TapeLayout) -> std::result::Result<
             if !left.is_empty() {
                 write_segment(tape, -left_len, left)?;
             }
-
             if !right.is_empty() {
                 write_segment(tape, 0, right)?;
             }
@@ -123,6 +128,7 @@ fn apply_tape_init(tape: &mut Tape, layout: &TapeLayout) -> std::result::Result<
                 .transpose()?;
         }
     }
+
     Ok(())
 }
 
@@ -266,7 +272,8 @@ impl Machine {
     }
 
     pub fn write_dot(&self, w: impl std::io::Write) -> Result<()> {
-        crate::dot::write_dot(&self.table, Some(self.state), w)
+        let head = self.tape.read(self.head);
+        crate::dot::write_dot(&self.table, Some(self.state), Some(head), w)
     }
 }
 
@@ -274,8 +281,7 @@ impl Machine {
 mod tests {
     use super::*;
     use crate::csv::parse_rules_csv;
-    use crate::init::{parse_init_str, InitConfig, InitFormat, InitState};
-    use crate::tape_init::{TapeInit, TapeLayout};
+    use crate::init::{parse_init_str, InitFormat};
 
     const RULES: &str = "read,1\na,a|R|1\nb,b|R|1\nc,c|R|1\nd,d|R|1\n";
 
@@ -295,18 +301,17 @@ mod tests {
 
     #[test]
     fn repeat_tape_reads_beyond_finite() {
-        let config = InitConfig {
-            state: InitState::String("1".into()),
-            tape: TapeInit {
-                layout: TapeLayout::Split {
-                    left: String::new(),
-                    right: "a".into(),
-                    repeat_left: None,
-                    repeat_right: Some("ab".into()),
-                },
-            },
-            blank: "_".into(),
-        };
+        let config = parse_init_str(
+            r#"state: "1"
+tape:
+  right:
+    segment: a
+    repeat: ab
+blank: "_"
+"#,
+            InitFormat::Yaml,
+        )
+        .unwrap();
         let table = parse_rules_csv(RULES).unwrap();
         let m = Machine::from_table_and_init(table, &config).unwrap();
         assert_eq!(m.tape.read(0).as_char(), 'a');

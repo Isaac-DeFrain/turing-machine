@@ -80,7 +80,7 @@ flowchart LR
 | Concept    | Definition                                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | States     | String labels in CSV headers and cells (no `,`); internal ids via `StateMap` (first-seen order).                    |
-| Alphabet   | Row labels in the `read` column (e.g. `a`, `b`, `c`); optional `blank` in init file (default `_`).                  |
+| Alphabet   | Row labels in the `read` column (e.g. `a`, `b`, `c`); optional `blank` in init file (default U+0000).               |
 | Transition | At state `s`, reading `r`: if cell `(r, s)` parses to `w\|D\|s'` then write `w`, move head `D ∈ {L,R}`, go to `s'`. |
 | Halt       | No transition for `(current_state, symbol_under_head)` — machine stops; UI shows halted.                            |
 | Tape       | Sparse map `i32 → char` with head index `i32`; unwritten cells behave as `blank`.                                   |
@@ -108,7 +108,7 @@ Header row: first column is the read symbol (header label ignored); remaining he
 | ------- | ----------------- | -------- | ----------------------------------------------------------------- |
 | `state` | string or integer | yes      | Initial state label (`1` → `"1"`)                                 |
 | `tape`  | string or object  | yes      | Linear, split (`left`/`right`, `\|` string), repeats — see README |
-| `blank` | string (one char) | no       | Default `_`                                                       |
+| `blank` | string (one char) | no       | Default U+0000 (`\0`)                                             |
 
 **Example init (YAML)** — [`examples/binary_add/init.yaml`](examples/binary_add/init.yaml):
 
@@ -163,7 +163,7 @@ Key types in [`crates/tm-core/src/lib.rs`](crates/tm-core/src/lib.rs) (split int
 - `fn parse_init_str(s: &str, format: InitFormat) -> Result<InitConfig>` and `fn load_from_paths(rules: &Path, init: &Path) -> Result<Machine>` (picks format from extension).
 - `fn Machine::step(&mut self) -> StepResult` (`Applied { ... }` | `Halted { reason }`).
 - `fn Machine::snapshot(&self) -> Snapshot` (serializable for WASM/JSON).
-- `fn write_dot(&self, w: impl Write) -> Result<()>` — one node per state; for each defined transition, edge `s -> s'` with label `"r -> w; L"` (Graphviz-escape quotes/backslashes).
+- `fn write_dot(&self, w: impl Write) -> Result<()>` — styled DOT (`DotStyle`: graph/node/edge defaults); one node per state; for each defined transition, edge `s -> s'` with label `"r -> w; L"` (Graphviz-escape quotes/backslashes).
 
 **Validation errors** (context-rich, single `thiserror` enum):
 
@@ -179,11 +179,11 @@ Key types in [`crates/tm-core/src/lib.rs`](crates/tm-core/src/lib.rs) (split int
 
 Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
-| Command                                                   | Purpose                                                  |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| `tm validate -r rules.csv -i <init>`                      | Parse + validate only; `-i` is `.yaml`/`.yml` or `.json` |
-| `tm dot -r rules.csv -i <init> [-o out.dot]`              | Write DOT to stdout or file                              |
-| `tm run -r rules.csv -i <init> [--max-steps N] [--trace]` | Run until halt or cap; optional step trace on stderr     |
+| Command                                            | Purpose                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| `tm validate -d <DIR>` or `-r rules.csv -i <init>` | Parse + validate; `-d` uses `DIR/rules.csv` + `DIR/init.{yaml,yml,json}` |
+| `tm dot … [-o out.dot]`                            | Write DOT to stdout or file (same load flags as validate)                |
+| `tm run … [--max-steps N] [--trace]`               | Run until halt or cap; optional step trace on stderr                     |
 
 Later: `tm serve` is **not** required for web if everything is WASM-local; keep files loadable via browser File API.
 

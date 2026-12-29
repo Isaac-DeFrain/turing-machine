@@ -1,11 +1,10 @@
-use tm_core::{load_from_strings, InitFormat, StepResult};
+use tm_core::{load_from_strings, InitFormat, StepResult, DEFAULT_BLANK_SYMBOL};
 
 const RULES: &str = "read,1,2,3\na,b|R|2,,\nb,c|R|3,c|R|3,\n";
 
 const INIT: &str = r#"
 state: "1"
 tape: "ab"
-blank: "_"
 "#;
 
 #[test]
@@ -26,6 +25,7 @@ fn runs_two_steps_then_halts() {
         }
         _ => panic!("step 1"),
     }
+
     assert_eq!(machine.tape_string(0, 1), "bb");
 
     match machine.step() {
@@ -41,8 +41,11 @@ fn runs_two_steps_then_halts() {
         }
         _ => panic!("step 2"),
     }
-    assert_eq!(machine.tape_string(0, 2), "bc_");
 
+    assert_eq!(
+        machine.tape_string(0, 2),
+        format!("bc{}", DEFAULT_BLANK_SYMBOL)
+    );
     assert!(machine.is_halted());
     assert_eq!(machine.step_count, 2);
 }

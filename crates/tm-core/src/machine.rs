@@ -329,7 +329,7 @@ mod tests {
     const RULES: &str = "read,1\na,a|R|1\nb,b|R|1\nc,c|R|1\nd,d|R|1\n";
 
     fn machine_from_tape_yaml(tape_yaml: &str) -> Machine {
-        let init = format!("state: \"1\"\n{tape_yaml}\nblank: \"_\"\n");
+        let init = format!("state: \"1\"\n{tape_yaml}\n");
         let config = parse_init_str(&init, InitFormat::Yaml).unwrap();
         let table = parse_rules_csv(RULES).unwrap();
         Machine::from_table_and_init(table, &config).unwrap()
@@ -350,13 +350,13 @@ tape:
   right:
     segment: a
     repeat: ab
-blank: "_"
 "#,
             InitFormat::Yaml,
         )
         .unwrap();
         let table = parse_rules_csv(RULES).unwrap();
         let m = Machine::from_table_and_init(table, &config).unwrap();
+
         assert_eq!(m.tape.read(0).as_char(), 'a');
         assert_eq!(m.tape.read(1).as_char(), 'a');
         assert_eq!(m.tape.read(2).as_char(), 'b');

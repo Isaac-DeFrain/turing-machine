@@ -422,7 +422,6 @@ tape:
         let bracket = r#"
 state: "1"
 tape: "xy<abc|def>01"
-blank: "_"
 "#;
         let object = r#"
 state: "1"
@@ -433,7 +432,6 @@ tape:
   right:
     segment: def
     repeat: "01"
-blank: "_"
 "#;
 
         let from_bracket = parse_init_str(bracket, InitFormat::Yaml).expect("bracket init");
@@ -498,8 +496,7 @@ tape:
     "right": {
       "repeat": "adccad"
     }
-  },
-  "blank": "-"
+  }
 }"#;
         let cfg = parse_init_str(json, InitFormat::Json).unwrap();
         assert_eq!(
@@ -515,11 +512,7 @@ tape:
 
     #[test]
     fn head_symbol_only_marks_head_with_empty_sides() {
-        let cfg = parse_init_str(
-            "state: \"1\"\ntape: \"|\"\nblank: \"_\"\n",
-            InitFormat::Yaml,
-        )
-        .unwrap();
+        let cfg = parse_init_str("state: \"1\"\ntape: \"|\"\n", InitFormat::Yaml).unwrap();
 
         assert_eq!(
             cfg.tape.layout,
@@ -534,11 +527,7 @@ tape:
 
     #[test]
     fn linear_unchanged() {
-        let cfg = parse_init_str(
-            "state: \"1\"\ntape: \"1011\"\nblank: \"_\"\n",
-            InitFormat::Yaml,
-        )
-        .unwrap();
+        let cfg = parse_init_str("state: \"1\"\ntape: \"1011\"\n", InitFormat::Yaml).unwrap();
         assert_eq!(cfg.tape.layout, TapeLayout::Linear("1011".into()));
     }
 }

@@ -8,6 +8,7 @@ import binaryAddInit from "../../examples/binary_add/init.yaml?raw";
 import { Banner } from "./components/Banner";
 import { LoadPanel } from "./components/LoadPanel";
 import { SimulationPanel } from "./components/SimulationPanel";
+import { useSimulationKeyboard } from "./hooks/useSimulationKeyboard";
 import { useStepHistory } from "./hooks/useStepHistory";
 import { useWasmBoot } from "./hooks/useWasmBoot";
 import {
@@ -17,6 +18,7 @@ import {
   parseStepResult,
   parseSymbolStateTable,
 } from "./tm/format";
+import { canLoadMachine, resolveLoadMode } from "./tm/tmLoad";
 import type { InitFormat, Snapshot, SymbolStateTable } from "./tm/types";
 
 export function App() {
@@ -27,6 +29,8 @@ export function App() {
   const [rulesText, setRulesText] = useState("");
   const [initText, setInitText] = useState("");
   const [initFormat, setInitFormat] = useState<InitFormat>("yaml");
+  const [tmManifest, setTmManifest] = useState("");
+  const [tmFiles, setTmFiles] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [symbolStateTable, setSymbolStateTable] =
@@ -59,7 +63,16 @@ export function App() {
     setError(null);
     try {
       machineRef.current?.free();
-      const machine = new WasmMachine(rulesText, initText, initFormat);
+      const mode = resolveLoadMode(rulesText, initText, tmManifest, tmFiles);
+      if (!mode) {
+        setError("Provide rules and init, or a complete .tm bundle.");
+        return;
+      }
+
+      const machine =
+        mode === "pair"
+          ? new WasmMachine(rulesText, initText, initFormat)
+          : WasmMachine.fromTm(tmManifest, JSON.stringify(tmFiles));
       bindMachine(machine);
     } catch (err) {
       machineRef.current = null;
@@ -67,7 +80,7 @@ export function App() {
       setSymbolStateTable(null);
       setError(formatWasmError(err));
     }
-  }, [rulesText, initText, initFormat, bindMachine]);
+  }, [rulesText, initText, initFormat, tmManifest, tmFiles, bindMachine]);
 
   useEffect(() => {
     return () => {
@@ -189,7 +202,17 @@ export function App() {
   }, [clear, refreshFromMachine]);
 
   const canInitialize =
-    wasmReady && rulesText.length > 0 && initText.length > 0;
+    wasmReady && canLoadMachine(rulesText, initText, tmManifest, tmFiles);
+
+  const simulationActive = snapshot !== null && symbolStateTable !== null;
+
+  useSimulationKeyboard({
+    active: simulationActive,
+    canStep: Boolean(snapshot && !snapshot.halted),
+    canRewind: simulationActive && entries.length > 0,
+    onStep: handleStep,
+    onRewind: handleRewind,
+  });
 
   return (
     <div className="mx-auto max-w-[52rem] px-4 pt-6 pb-12">
@@ -210,6 +233,14 @@ export function App() {
           setError(null);
         }}
         onInitFileError={setError}
+        onTmManifestFile={(text) => {
+          setTmManifest(text);
+          setError(null);
+        }}
+        onTmCompanionFiles={(files) => {
+          setTmFiles((prev) => ({ ...prev, ...files }));
+          setError(null);
+        }}
         onLoadExample={loadExampleAndInit}
         onInitialize={initMachine}
       />

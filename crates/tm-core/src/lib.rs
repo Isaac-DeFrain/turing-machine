@@ -25,5 +25,8 @@ pub use init::{
 pub use machine::{Machine, Snapshot, StepResult, Tape, TapeCell};
 pub use state_map::StateMap;
 pub use tape_init::{TapeInit, TapeLayout, HEAD_SYMBOL, LEFT_REPEAT_REGION, RIGHT_REPEAT_REGION};
-pub use tm_file::{load_from_tm_path, load_from_tm_str, parse_tm_str, TmFile, TmInitRef};
+pub use tm_file::{
+    load_from_tm_path, load_from_tm_str, load_from_tm_str_with_files, parse_tm_str, TmFile,
+    TmInitRef,
+};
 pub use types::{Direction, StateId, Sym, Transition};

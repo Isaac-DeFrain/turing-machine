@@ -1,12 +1,29 @@
 //! Browser WASM bindings for [`tm_core::Machine`].
 
-use tm_core::{load_from_strings, InitFormat, Machine, Result, StepResult, TmError};
+use std::collections::HashMap;
+
+use tm_core::{
+    load_from_strings, load_from_tm_str_with_files, parse_tm_str, InitFormat, Machine, Result,
+    StepResult, TmError, TmInitRef,
+};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(start)]
 pub fn wasm_start() {
     #[cfg(feature = "console_error_panic_hook")]
     console_error_panic_hook::set_once();
+}
+
+enum LoadSource {
+    Pair {
+        rules_csv: String,
+        init_str: String,
+        init_format: InitFormat,
+    },
+    Tm {
+        manifest: String,
+        files_json: String,
+    },
 }
 
 fn js_err(err: TmError) -> JsValue {
@@ -25,6 +42,26 @@ fn parse_init_format(s: &str) -> std::result::Result<InitFormat, JsValue> {
 
 fn machine_from_strings(rules_csv: &str, init_str: &str, format: InitFormat) -> Result<Machine> {
     load_from_strings(rules_csv, init_str, format)
+}
+
+fn machine_from_tm(manifest: &str, files_json: &str) -> std::result::Result<Machine, JsValue> {
+    let files: HashMap<String, String> = serde_json::from_str(files_json)
+        .map_err(|e| JsValue::from_str(&format!("invalid files JSON: {e}")))?;
+    load_from_tm_str_with_files(manifest, &files).map_err(js_err)
+}
+
+fn rebuild_machine(source: &LoadSource) -> std::result::Result<Machine, JsValue> {
+    match source {
+        LoadSource::Pair {
+            rules_csv,
+            init_str,
+            init_format,
+        } => machine_from_strings(rules_csv, init_str, *init_format).map_err(js_err),
+        LoadSource::Tm {
+            manifest,
+            files_json,
+        } => machine_from_tm(manifest, files_json),
+    }
 }
 
 fn snapshot_json(machine: &Machine) -> Result<String> {
@@ -46,9 +83,7 @@ fn dot_string(machine: &Machine) -> Result<String> {
 #[wasm_bindgen]
 pub struct WasmMachine {
     machine: Machine,
-    rules_csv: String,
-    init_str: String,
-    init_format: InitFormat,
+    source: LoadSource,
 }
 
 #[wasm_bindgen]
@@ -63,9 +98,24 @@ impl WasmMachine {
         let machine = machine_from_strings(rules_csv, init_str, format).map_err(js_err)?;
         Ok(Self {
             machine,
-            rules_csv: rules_csv.to_string(),
-            init_str: init_str.to_string(),
-            init_format: format,
+            source: LoadSource::Pair {
+                rules_csv: rules_csv.to_string(),
+                init_str: init_str.to_string(),
+                init_format: format,
+            },
+        })
+    }
+
+    /// Build from a `.tm` manifest plus JSON map of path/basename → file text.
+    #[wasm_bindgen(js_name = fromTm)]
+    pub fn from_tm(manifest: &str, files_json: &str) -> std::result::Result<WasmMachine, JsValue> {
+        let machine = machine_from_tm(manifest, files_json)?;
+        Ok(Self {
+            machine,
+            source: LoadSource::Tm {
+                manifest: manifest.to_string(),
+                files_json: files_json.to_string(),
+            },
         })
     }
 
@@ -102,12 +152,23 @@ impl WasmMachine {
         serde_json::to_string(&table).map_err(|e| js_err(TmError::Init(e.to_string())))
     }
 
-    /// Rebuild from the same rules/init strings passed to the constructor.
+    /// Rebuild from the same source passed to the constructor.
     pub fn reset(&mut self) -> std::result::Result<(), JsValue> {
-        self.machine = machine_from_strings(&self.rules_csv, &self.init_str, self.init_format)
-            .map_err(js_err)?;
+        self.machine = rebuild_machine(&self.source)?;
         Ok(())
     }
+}
+
+/// JSON `{ "rules": "rules.csv", "init": { "inline": true } | { "inline": false, "path": "init.yaml" } }`.
+#[wasm_bindgen(js_name = parseTmRequirements)]
+pub fn parse_tm_requirements(manifest: &str) -> std::result::Result<String, JsValue> {
+    let tm = parse_tm_str(manifest).map_err(js_err)?;
+    let init = match tm.init {
+        TmInitRef::Inline(_) => serde_json::json!({ "inline": true }),
+        TmInitRef::Path(path) => serde_json::json!({ "inline": false, "path": path }),
+    };
+    let out = serde_json::json!({ "rules": tm.rules, "init": init });
+    serde_json::to_string(&out).map_err(|e| js_err(TmError::Init(e.to_string())))
 }
 
 /// Crate version string for packaging checks.
@@ -122,6 +183,7 @@ mod tests {
 
     const RULES: &str = include_str!("../../../examples/binary_add/rules.csv");
     const INIT: &str = include_str!("../../../examples/binary_add/init.yaml");
+    const TM: &str = include_str!("../../../examples/binary_add/binary_add.tm");
 
     #[test]
     fn wasm_api_roundtrip_binary_add() {
@@ -148,5 +210,14 @@ mod tests {
 
         let grid = m.symbol_state_table().expect("grid");
         assert!(grid.contains("\"states\""));
+    }
+
+    #[test]
+    fn from_tm_with_virtual_files() {
+        let files = serde_json::json!({ "rules.csv": RULES }).to_string();
+        let m = WasmMachine::from_tm(TM, &files).expect("from tm");
+        let snap: serde_json::Value =
+            serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
+        assert_eq!(snap["state"], "a");
     }
 }

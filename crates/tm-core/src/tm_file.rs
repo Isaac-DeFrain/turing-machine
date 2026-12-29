@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -62,29 +63,77 @@ pub fn load_from_tm_path(path: &Path) -> Result<Machine> {
 /// Resolve paths relative to `base_dir` (usually the directory containing the `.tm` file).
 pub fn load_from_tm_str(manifest_text: &str, base_dir: &Path) -> Result<Machine> {
     let manifest = parse_tm_str(manifest_text)?;
-    let rules_path = resolve_relative_path(base_dir, &manifest.rules);
-    let rules_text = fs::read_to_string(&rules_path).map_err(|source| TmError::Io {
-        path: rules_path,
-        source,
-    })?;
+    load_from_tm_manifest(&manifest, &|rel| {
+        let path = resolve_relative_path(base_dir, rel);
+        fs::read_to_string(&path).map_err(|source| TmError::Io {
+            path: path.clone(),
+            source,
+        })
+    })
+}
 
-    match manifest.init {
+/// Load a manifest using in-memory file contents keyed by path or basename (for browser uploads).
+pub fn load_from_tm_str_with_files(
+    manifest_text: &str,
+    files: &HashMap<String, String>,
+) -> Result<Machine> {
+    let manifest = parse_tm_str(manifest_text)?;
+    load_from_tm_manifest(&manifest, &|rel| lookup_virtual_file(files, rel))
+}
+
+fn load_from_tm_manifest(
+    manifest: &TmFile,
+    read_file: &impl Fn(&str) -> Result<String>,
+) -> Result<Machine> {
+    let rules_text = read_file(&manifest.rules)?;
+    match &manifest.init {
         TmInitRef::Inline(config) => {
             let table = parse_rules_csv(&rules_text)?;
-            Machine::from_table_and_init(table, &config)
+            Machine::from_table_and_init(table, config)
         }
         TmInitRef::Path(init_rel) => {
-            let init_path = resolve_relative_path(base_dir, &init_rel);
-            let init_text = fs::read_to_string(&init_path).map_err(|source| TmError::Io {
-                path: init_path.clone(),
-                source,
-            })?;
-            let format = InitFormat::from_path(&init_path)?;
+            let init_text = read_file(init_rel)?;
+            let format = InitFormat::from_path(Path::new(init_rel))?;
             let table = parse_rules_csv(&rules_text)?;
             let config = parse_init_str(&init_text, format)?;
             Machine::from_table_and_init(table, &config)
         }
     }
+}
+
+fn lookup_virtual_file(files: &HashMap<String, String>, rel: &str) -> Result<String> {
+    if let Some(text) = files.get(rel) {
+        return Ok(text.clone());
+    }
+
+    let resolved = resolve_relative_path(Path::new("."), rel);
+    if let Some(key) = path_lookup_key(&resolved) {
+        if let Some(text) = files.get(&key) {
+            return Ok(text.clone());
+        }
+    }
+
+    if let Some(name) = Path::new(rel)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|name| files.contains_key(*name))
+    {
+        return Ok(files[name].clone());
+    }
+
+    for (key, text) in files {
+        if key.ends_with(&format!("/{rel}")) || key.ends_with(&format!("\\{rel}")) {
+            return Ok(text.clone());
+        }
+    }
+
+    Err(TmError::TmManifest(format!(
+        "missing file for path {rel:?} (upload the referenced rules/init files)"
+    )))
+}
+
+fn path_lookup_key(path: &Path) -> Option<String> {
+    path.to_str().map(str::to_string)
 }
 
 fn resolve_relative_path(base_dir: &Path, rel: &str) -> PathBuf {
@@ -173,5 +222,16 @@ init: init.yaml
         let base = Path::new("/tmp/examples/binary_add");
         let resolved = resolve_relative_path(base, "../other/rules.csv");
         assert_eq!(resolved, Path::new("/tmp/examples/other/rules.csv"));
+    }
+
+    #[test]
+    fn loads_tm_with_virtual_rules_file() {
+        const RULES: &str = "head,a,b,c\n0,1|R|b,1|R|c,1|R|a\n1,0|L|b,0|L|c,0|R|a\n";
+        let mut files = HashMap::new();
+        files.insert("rules.csv".into(), RULES.into());
+
+        let machine = load_from_tm_str_with_files(BINARY_ADD_TM_INLINE, &files).expect("load");
+        assert_eq!(machine.state, 1);
+        assert_eq!(machine.head, 0);
     }
 }

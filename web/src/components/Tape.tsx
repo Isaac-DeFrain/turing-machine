@@ -3,7 +3,6 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 interface TapeProps {
   head: number;
   renderWindow: (left: number, right: number) => string;
-  lastWrite?: { index: number; stepCount: number };
 }
 
 const CELL_CLASSES =
@@ -51,7 +50,7 @@ function useVisibleCellCount(containerRef: RefObject<HTMLDivElement | null>) {
   return count;
 }
 
-export function Tape({ head, renderWindow, lastWrite }: TapeProps) {
+export function Tape({ head, renderWindow }: TapeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const visibleCount = useVisibleCellCount(containerRef);
   const radius = (visibleCount - 1) / 2;
@@ -60,7 +59,7 @@ export function Tape({ head, renderWindow, lastWrite }: TapeProps) {
   const symbols = renderWindow(left, right);
 
   return (
-    <div>
+    <div className="mt-5">
       <p className="mb-2 text-sm text-muted">Tape</p>
       <div className="relative">
         <div
@@ -71,15 +70,10 @@ export function Tape({ head, renderWindow, lastWrite }: TapeProps) {
           {symbols.split("").map((symbol, i) => {
             const index = left + i;
             const isHead = index === head;
-            const wroteHere =
-              lastWrite !== undefined && lastWrite.index === index;
-            const cellKey = wroteHere
-              ? `${index}-${lastWrite.stepCount}`
-              : String(index);
 
             return (
               <div
-                key={cellKey}
+                key={index}
                 className="flex flex-col items-center shrink-0"
                 data-tape-probe={i === 0 ? true : undefined}
               >
@@ -88,11 +82,9 @@ export function Tape({ head, renderWindow, lastWrite }: TapeProps) {
                 </span>
                 <span
                   className={
-                    wroteHere
-                      ? `${CELL_CLASSES} border-head-line bg-head font-bold motion-safe:animate-tape-write`
-                      : isHead
-                        ? `${CELL_CLASSES} border-head-line bg-head font-bold`
-                        : `${CELL_CLASSES} border-line`
+                    isHead
+                      ? `${CELL_CLASSES} border-head-line bg-head font-bold`
+                      : `${CELL_CLASSES} border-line`
                   }
                   title={`index ${index}`}
                   aria-current={isHead ? "true" : undefined}

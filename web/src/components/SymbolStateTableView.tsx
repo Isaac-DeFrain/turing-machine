@@ -1,11 +1,11 @@
-import type { HistoryEntry, SymbolStateTable } from "../tm/types";
+import type { SymbolStateTable } from "../tm/types";
+import { transitionCellNextState } from "../tm/format";
 
 interface SymbolStateTableViewProps {
   table: SymbolStateTable;
   state: string;
   headSymbol: string;
   halted: boolean;
-  current: HistoryEntry | null;
 }
 
 export function SymbolStateTableView({
@@ -13,7 +13,6 @@ export function SymbolStateTableView({
   state,
   headSymbol,
   halted,
-  current,
 }: SymbolStateTableViewProps) {
   const stateCol = table.states.indexOf(state);
 
@@ -21,12 +20,12 @@ export function SymbolStateTableView({
     <div className="mt-5">
       <p className="mb-2 text-sm text-muted">Symbol state table</p>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr>
               <th
                 scope="col"
-                className="border border-line bg-surface px-2 py-1 text-left text-xs text-muted"
+                className="w-16 border border-line bg-surface px-2 py-1 text-center text-xs text-muted"
               >
                 head
               </th>
@@ -51,11 +50,8 @@ export function SymbolStateTableView({
                   {row.read}
                 </th>
                 {row.cells.map((cell, colIdx) => {
-                  const isActive = stateCol === colIdx && row.read === headSymbol;
-                  const isPrev =
-                    current !== null &&
-                    current.fromState === table.states[colIdx] &&
-                    row.read === current.step.head;
+                  const isActive =
+                    stateCol === colIdx && row.read === headSymbol;
                   const isEmptyHalt = halted && isActive && cell === null;
 
                   let cellClass =
@@ -66,13 +62,10 @@ export function SymbolStateTableView({
                   } else if (isActive) {
                     cellClass += " border-head-line bg-head font-bold";
                   }
-                  if (isPrev) {
-                    cellClass += " ring-2 ring-accent/40";
-                  }
 
                   return (
                     <td key={colIdx} className={cellClass}>
-                      {cell ?? "·"}
+                      {cell === null ? "·" : transitionCellNextState(cell)}
                     </td>
                   );
                 })}

@@ -8,11 +8,10 @@
   --color-line: var(--color-zinc-300);
   --color-accent: var(--color-blue-600);
   --color-accent-hover: var(--color-blue-700);
-  --color-halted: var(--color-amber-700);
+  --color-halted: var(--color-red-700);
   --color-head: var(--color-blue-100);
   --color-head-line: var(--color-blue-600);
   --color-error: var(--color-red-700);
-  --animate-tape-write: tape-write 450ms ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,7 +23,7 @@
     --color-line: var(--color-zinc-700);
     --color-accent: var(--color-blue-500);
     --color-accent-hover: var(--color-blue-400);
-    --color-halted: var(--color-amber-400);
+    --color-halted: var(--color-red-700);
     --color-head: var(--color-blue-950);
     --color-head-line: var(--color-blue-400);
     --color-error: var(--color-red-400);
@@ -38,22 +37,5 @@
 
   body {
     @apply min-h-screen bg-surface text-ink;
-  }
-}
-
-@keyframes tape-write {
-  0% {
-    transform: scale(1);
-    background-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  }
-
-  40% {
-    transform: scale(1.08);
-    background-color: color-mix(in srgb, var(--color-accent) 25%, transparent);
-  }
-
-  100% {
-    transform: scale(1);
-    background-color: var(--color-head);
   }
 }

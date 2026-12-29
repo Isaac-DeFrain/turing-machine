@@ -21,7 +21,8 @@ export function StepHistory({ entries, onRewindTo }: StepHistoryProps) {
               className="w-full cursor-pointer rounded px-2 py-1 text-left font-mono text-xs hover:bg-accent/10"
               onClick={() => onRewindTo(i)}
             >
-              #{i + 1}{" "}
+              {i + 1}
+              {". "}
               <span className="text-muted">
                 {entry.fromState} → {entry.toState}
               </span>{" "}

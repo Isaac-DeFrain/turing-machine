@@ -19,7 +19,6 @@ import {
 } from "./tm/format";
 import type { InitFormat, Snapshot, SymbolStateTable } from "./tm/types";
 
-
 export function App() {
   const { ready: wasmReady, bootError } = useWasmBoot();
   const { entries, current, push, pop, clear, rewindTo } = useStepHistory();
@@ -82,6 +81,7 @@ export function App() {
     setInitText(binaryAddInit);
     setInitFormat("yaml");
     setError(null);
+
     try {
       machineRef.current?.free();
       const machine = new WasmMachine(binaryAddRules, binaryAddInit, "yaml");
@@ -101,6 +101,7 @@ export function App() {
       if (!machine) {
         return "";
       }
+
       return machine.tape_render(left, right);
     },
     [renderTick],
@@ -111,11 +112,13 @@ export function App() {
     if (!machine || !snapshot) {
       return;
     }
+
     const fromState = snapshot.state;
     try {
       const result = parseStepResult(machine.step());
       setError(null);
       refreshFromMachine(machine);
+
       const after = parseSnapshot(machine.snapshot());
       if (isAppliedStep(result)) {
         push({
@@ -129,12 +132,13 @@ export function App() {
     }
   }, [snapshot, push, refreshFromMachine]);
 
-  const handleStepBack = useCallback(() => {
+  const handleRewind = useCallback(() => {
     const machine = machineRef.current;
     const last = entries[entries.length - 1];
     if (!machine || !last) {
       return;
     }
+
     try {
       machine.undo(JSON.stringify(last.step));
       pop();
@@ -151,11 +155,13 @@ export function App() {
       if (!machine || targetCount >= entries.length) {
         return;
       }
+
       try {
         const toUndo = entries.slice(targetCount);
         for (let i = toUndo.length - 1; i >= 0; i -= 1) {
           machine.undo(JSON.stringify(toUndo[i].step));
         }
+
         rewindTo(targetCount);
         setError(null);
         refreshFromMachine(machine);
@@ -171,6 +177,7 @@ export function App() {
     if (!machine) {
       return;
     }
+
     try {
       machine.reset();
       clear();
@@ -213,10 +220,10 @@ export function App() {
           headSymbol={headSymbol}
           historyEntries={entries}
           historyCurrent={current}
-          canStepBack={entries.length > 0}
+          canRewind={entries.length > 0}
           renderWindow={renderWindow}
           onStep={handleStep}
-          onStepBack={handleStepBack}
+          onRewind={handleRewind}
           onReset={handleReset}
           onRewindTo={handleRewindTo}
         />

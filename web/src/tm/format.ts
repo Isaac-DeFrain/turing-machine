@@ -5,6 +5,7 @@ import type {
   StepResult,
   SymbolStateTable,
 } from "./types";
+import { TRANSITION_CELL_SEPARATOR } from "../constants";
 
 export function initFormatFromFilename(name: string): InitFormat | null {
   const lower = name.toLowerCase();
@@ -37,6 +38,12 @@ export function parseStepResult(json: string): StepResult {
 
 export function parseSymbolStateTable(json: string): SymbolStateTable {
   return JSON.parse(json) as SymbolStateTable;
+}
+
+/** Extracts `nextState` from a `write|dir|nextState` transition cell. */
+export function transitionCellNextState(cell: string): string {
+  const parts = cell.split(TRANSITION_CELL_SEPARATOR);
+  return parts[parts.length - 1];
 }
 
 export function isAppliedStep(result: StepResult): result is AppliedStep {

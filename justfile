@@ -25,6 +25,6 @@ web:
 web-dev: web
     cd web && npm install && npm run dev
 
-# Graphviz DOT + SVG for each `examples/*` machine under `svg/<name>/`.
+# Graphviz DOT + SVG beside each machine under `examples/<name>/`.
 examples:
     ./scripts/generate-example-svgs.sh

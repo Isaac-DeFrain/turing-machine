@@ -114,11 +114,11 @@ State diagrams (from each example’s rules and init; regenerate with `just exam
 
 **[`binary_add`](examples/binary_add/)**
 
-![binary_add state diagram](svg/binary_add/binary_add.svg)
+![binary_add state diagram](examples/binary_add/binary_add.svg)
 
 **[`rule_110`](examples/rule_110/)**
 
-![rule_110 state diagram](svg/rule_110/rule_110.svg)
+![rule_110 state diagram](examples/rule_110/rule_110.svg)
 
 ## Semantics
 
@@ -221,14 +221,14 @@ nix develop   # rustc, cargo, graphviz, just, …
 just build
 just lint
 just test
-just examples # writes svg/<example>/ from examples/*/
+just examples # writes examples/<example>/*.dot and *.svg
 just web      # WASM pkg → web/pkg/
 just web-dev  # WASM + Vite dev server
 nix build     # packages tm-core only
 nix flake check
 ```
 
-[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `svg/<name>/`). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
+[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

@@ -13,7 +13,7 @@ fi
 
 for example in "${examples[@]}"; do
   name="$(basename "${example}")"
-  out="svg/${name}"
+  out="examples/${name}"
   printf 'tm dot -d %s -o %s --svg\n' "${example}" "${out}"
   cargo run -p tm-cli --quiet -- dot -d "${example}" -o "${out}" --svg
 done

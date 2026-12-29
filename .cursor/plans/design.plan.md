@@ -30,7 +30,7 @@ isProject: false
 | Area               | State    | Notes                                                                                                                                     |
 | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Phase 1**        | **Done** | Core, DOT, workspace crates, README, `examples/binary_add` + `rule_110`.                                                                  |
-| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in [`svg/`](svg/) diagrams in README.                                      |
+| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in diagrams beside each [`examples/`](examples/) machine in README.        |
 | **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`). |
 | **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                           |
 | **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                |
@@ -155,8 +155,8 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
 ## Graphviz usage
 
-- **CLI**: `tm dot -o svg/binary_add --svg` (requires `dot` on `PATH`; in `nix develop`).
-- **Repo assets**: `just examples` runs [`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh); README embeds [`svg/binary_add/binary_add.svg`](svg/binary_add/binary_add.svg) and [`svg/rule_110/rule_110.svg`](svg/rule_110/rule_110.svg).
+- **CLI**: `tm dot -o examples/binary_add --svg` (requires `dot` on `PATH`; in `nix develop`).
+- **Repo assets**: `just examples` runs [`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh); README embeds [`examples/binary_add/binary_add.svg`](examples/binary_add/binary_add.svg) and [`examples/rule_110/rule_110.svg`](examples/rule_110/rule_110.svg).
 - **Web diagram tab (phase 4)**: bundle **@hpcc-js/wasm** Graphviz (or similar) to layout DOT client-side into SVG — no server.
 
 ## Web UI (`web/`)

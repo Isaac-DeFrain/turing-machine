@@ -19,10 +19,6 @@ import {
 } from "./tm/format";
 import type { InitFormat, Snapshot, SymbolStateTable } from "./tm/types";
 
-function headSymbolFromMachine(machine: WasmMachine, head: number): string {
-  const s = machine.tape_render(head, head);
-  return s.length > 0 ? s : "_";
-}
 
 export function App() {
   const { ready: wasmReady, bootError } = useWasmBoot();
@@ -42,7 +38,7 @@ export function App() {
   const refreshFromMachine = useCallback((machine: WasmMachine) => {
     const snap = parseSnapshot(machine.snapshot());
     setSnapshot(snap);
-    setHeadSymbol(headSymbolFromMachine(machine, snap.head));
+    setHeadSymbol(machine.tape_render(snap.head, snap.head));
     setRenderTick((n) => n + 1);
   }, []);
 

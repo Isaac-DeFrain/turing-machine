@@ -16,7 +16,6 @@ export function SymbolStateTableView({
   current,
 }: SymbolStateTableViewProps) {
   const stateCol = table.states.indexOf(state);
-  const headChar = headSymbol || "_";
 
   return (
     <div className="mt-5">
@@ -52,7 +51,7 @@ export function SymbolStateTableView({
                   {row.read}
                 </th>
                 {row.cells.map((cell, colIdx) => {
-                  const isActive = stateCol === colIdx && row.read === headChar;
+                  const isActive = stateCol === colIdx && row.read === headSymbol;
                   const isPrev =
                     current !== null &&
                     current.fromState === table.states[colIdx] &&

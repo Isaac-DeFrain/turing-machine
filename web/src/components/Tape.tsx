@@ -97,7 +97,7 @@ export function Tape({ head, renderWindow, lastWrite }: TapeProps) {
                   title={`index ${index}`}
                   aria-current={isHead ? "true" : undefined}
                 >
-                  {symbol || "_"}
+                  {symbol}
                 </span>
               </div>
             );

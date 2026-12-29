@@ -4,80 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Turing machine</title>
-    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="app">
-      <header class="banner">
-        <h1>Turing machine</h1>
-        <p class="tagline">
-          Load rules and init, then step the simulator (WASM).
-        </p>
-      </header>
-
-      <section class="panel load-panel" aria-labelledby="load-heading">
-        <h2 id="load-heading">Machine files</h2>
-        <p id="wasm-status" class="status" role="status">Loading WASM…</p>
-        <p id="error" class="error" role="alert" hidden></p>
-
-        <div class="load-row">
-          <label class="file-label">
-            Rules (CSV)
-            <input type="file" id="rules-file" accept=".csv,text/csv" />
-          </label>
-          <label class="file-label">
-            Init (YAML or JSON)
-            <input
-              type="file"
-              id="init-file"
-              accept=".yaml,.yml,.json,application/json"
-            />
-          </label>
-        </div>
-
-        <div class="load-actions">
-          <button type="button" id="load-example" class="secondary">
-            Load <code>binary_add</code> example
-          </button>
-          <button type="button" id="init-machine" disabled>Initialize</button>
-        </div>
-      </section>
-
-      <section
-        class="panel sim-panel"
-        aria-labelledby="sim-heading"
-        hidden
-        id="sim-panel"
-      >
-        <h2 id="sim-heading">Simulation</h2>
-        <p id="halted-banner" class="halted-banner" hidden>Halted</p>
-
-        <dl class="meta">
-          <div>
-            <dt>State</dt>
-            <dd id="state-value">—</dd>
-          </div>
-          <div>
-            <dt>Step count</dt>
-            <dd id="step-count">0</dd>
-          </div>
-          <div>
-            <dt>Head index</dt>
-            <dd id="head-index">0</dd>
-          </div>
-        </dl>
-
-        <div class="tape-wrap">
-          <p class="tape-label">Tape</p>
-          <div id="tape" class="tape" aria-label="Tape cells around head"></div>
-        </div>
-
-        <div class="controls" role="group" aria-label="Simulation controls">
-          <button type="button" id="step-btn">Step</button>
-          <button type="button" id="reset-btn" class="secondary">Reset</button>
-        </div>
-      </section>
-    </div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

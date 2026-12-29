@@ -161,7 +161,7 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
 ## Web UI (`web/`)
 
-**Stack**: Vite + TypeScript, static CSS in [`web/src/style.css`](web/src/style.css), WASM from `tm-wasm` (`just web` → `web/pkg/`).
+**Stack**: Vite + React + TypeScript, static CSS in [`web/src/style.css`](web/src/style.css), WASM from `tm-wasm` (`just web` → `web/pkg/`).
 
 **Shipped (phase 3):** file inputs, one-click `binary_add`, tape window around head, Step / Reset, halted banner, state / step count / head index.
 
@@ -222,7 +222,7 @@ Do in order; check off in this file as items land.
 
 ### 3b — Minimal `web/`
 
-- [x] Vite + vanilla TypeScript scaffold ([`web/`](web/)); external CSS only ([`style.css`](web/src/style.css)).
+- [x] Vite + React + TypeScript scaffold ([`web/`](web/)); external CSS only ([`style.css`](web/src/style.css)).
 - [x] `package.json` + [`just web`](justfile): `wasm-pack` → `web/pkg/`.
 - [x] File inputs + **Load `binary_add` example** → `WasmMachine` → tape from `tape_render` / `snapshot`.
 - [x] **Step** / **Reset**; show `halted`, `step_count`, state, head index.

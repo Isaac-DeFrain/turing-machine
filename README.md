@@ -82,12 +82,33 @@ tape:
     repeat: "01"
 ```
 
+## Machine file (`.tm`, YAML)
+
+A single manifest can point at a rules CSV and either embed init fields or reference an init file.
+Paths in `rules` and path-form `init` are resolved relative to the `.tm` file’s directory.
+
+```yaml
+rules: rules.csv
+init:
+  state: "a"
+  tape: "10|11"
+```
+
+Or reference existing init/rules files:
+
+```yaml
+rules: rules.csv
+init: init.yaml
+```
+
+CLI: `cargo run -p tm-cli -- validate -f examples/binary_add/binary_add.tm`
+
 Bundled examples:
 
-| Directory                                      | Notes                                            |
-| ---------------------------------------------- | ------------------------------------------------ |
-| [`examples/binary_add/`](examples/binary_add/) | Two-number binary add on a linear tape           |
-| [`examples/rule_110/`](examples/rule_110/)     | Rule 110–style machine with repeating tape sides |
+| Directory                                      | Notes                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| [`examples/binary_add/`](examples/binary_add/) | Two-number binary add; [`binary_add.tm`](examples/binary_add/binary_add.tm) |
+| [`examples/rule_110/`](examples/rule_110/)     | Rule 110–style machine with repeating tape sides                            |
 
 State diagrams (from each example’s rules and init; regenerate with `just examples`):
 

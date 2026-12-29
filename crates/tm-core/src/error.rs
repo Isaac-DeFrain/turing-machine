@@ -20,6 +20,9 @@ pub enum TmError {
     #[error("init config: {0}")]
     Init(String),
 
+    #[error(".tm manifest: {0}")]
+    TmManifest(String),
+
     #[error("unsupported init file extension `{ext}` for {path} (use .yaml, .yml, or .json)")]
     InitExtension { path: PathBuf, ext: String },
 

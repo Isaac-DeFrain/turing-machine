@@ -1,4 +1,4 @@
-//! Turing machine core: CSV transition rules, YAML/JSON init, and step semantics.
+//! Turing machine core: CSV rules, YAML/JSON init, `.tm` manifests, and step semantics.
 
 mod csv;
 mod dot;
@@ -7,6 +7,7 @@ mod init;
 mod machine;
 mod state_map;
 mod tape_init;
+mod tm_file;
 mod types;
 
 #[cfg(test)]
@@ -22,4 +23,5 @@ pub use init::{
 pub use machine::{Machine, Snapshot, StepResult, Tape, TapeCell};
 pub use state_map::StateMap;
 pub use tape_init::{TapeInit, TapeLayout, HEAD_SYMBOL};
+pub use tm_file::{load_from_tm_path, load_from_tm_str, parse_tm_str, TmFile, TmInitRef};
 pub use types::{Direction, StateId, Sym, Transition};

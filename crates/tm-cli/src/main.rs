@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use clap::{Args, Parser, Subcommand};
-use tm_core::{load_from_paths, Machine, StepResult, TmError};
+use tm_core::{load_from_paths, load_from_tm_path, Machine, StepResult, TmError};
 
 #[derive(Parser)]
 #[command(
@@ -19,15 +19,28 @@ struct Cli {
 
 #[derive(Args)]
 struct RulesInitArgs {
+    /// Machine manifest `.tm` (YAML with `rules` + `init` path or inline init).
+    #[arg(
+        short = 'f',
+        long = "tm",
+        value_name = "MACHINE.tm",
+        conflicts_with_all = ["dir", "rules", "init"]
+    )]
+    tm: Option<PathBuf>,
     /// Machine directory: `rules.csv` and `init.yaml` / `init.yml` / `init.json`.
-    #[arg(short = 'd', long, value_name = "DIR", conflicts_with_all = ["rules", "init"])]
+    #[arg(
+        short = 'd',
+        long,
+        value_name = "DIR",
+        conflicts_with_all = ["rules", "init", "tm"]
+    )]
     dir: Option<PathBuf>,
     #[arg(
         short = 'r',
         long,
         value_name = "RULES.csv",
         requires = "init",
-        conflicts_with = "dir"
+        conflicts_with_all = ["dir", "tm"]
     )]
     rules: Option<PathBuf>,
     #[arg(
@@ -35,21 +48,31 @@ struct RulesInitArgs {
         long,
         value_name = "INIT",
         requires = "rules",
-        conflicts_with = "dir"
+        conflicts_with_all = ["dir", "tm"]
     )]
     init: Option<PathBuf>,
 }
 
 impl RulesInitArgs {
-    fn resolve(&self) -> tm_core::Result<(PathBuf, PathBuf)> {
-        match (&self.dir, &self.rules, &self.init) {
-            (Some(dir), None, None) => paths_from_dir(dir),
-            (None, Some(rules), Some(init)) => Ok((rules.clone(), init.clone())),
-            (None, None, None) => Err(cli_usage(
-                "provide -d <DIR> or both -r <RULES.csv> and -i <INIT>",
+    fn load_machine(&self) -> tm_core::Result<Machine> {
+        if let Some(tm) = &self.tm {
+            return load_from_tm_path(tm);
+        }
+
+        let (rules, init) = self.resolve_paths()?;
+        load_from_paths(&rules, &init)
+    }
+
+    fn resolve_paths(&self) -> tm_core::Result<(PathBuf, PathBuf)> {
+        match (&self.dir, &self.rules, &self.init, &self.tm) {
+            (Some(dir), None, None, None) => paths_from_dir(dir),
+            (None, Some(rules), Some(init), None) => Ok((rules.clone(), init.clone())),
+            (None, None, None, None) => Err(cli_usage(
+                "provide -f <MACHINE.tm>, -d <DIR>, or both -r <RULES.csv> and -i <INIT>",
             )),
+            (None, None, None, Some(_)) => unreachable!("tm handled in load_machine"),
             _ => Err(cli_usage(
-                "use -d <DIR> alone, or both -r <RULES.csv> and -i <INIT>",
+                "use -f <MACHINE.tm>, -d <DIR> alone, or both -r <RULES.csv> and -i <INIT>",
             )),
         }
     }
@@ -94,8 +117,7 @@ fn main() {
 fn run() -> tm_core::Result<()> {
     match Cli::parse().command {
         Commands::Validate { inputs } => {
-            let (rules, init) = inputs.resolve()?;
-            load_from_paths(&rules, &init)?;
+            inputs.load_machine()?;
             Ok(())
         }
         Commands::Dot {
@@ -103,8 +125,7 @@ fn run() -> tm_core::Result<()> {
             output,
             svg,
         } => {
-            let (rules, init) = inputs.resolve()?;
-            let machine = load_from_paths(&rules, &init)?;
+            let machine = inputs.load_machine()?;
             run_dot(&machine, output.as_deref(), svg)
         }
         Commands::Run {
@@ -112,8 +133,7 @@ fn run() -> tm_core::Result<()> {
             max_steps,
             trace,
         } => {
-            let (rules, init) = inputs.resolve()?;
-            let mut machine = load_from_paths(&rules, &init)?;
+            let mut machine = inputs.load_machine()?;
 
             run_machine(&mut machine, max_steps, trace)?;
             Ok(())

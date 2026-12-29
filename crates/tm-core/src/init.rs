@@ -73,7 +73,7 @@ pub fn parse_init_str(s: &str, format: InitFormat) -> Result<InitConfig> {
     Ok(config)
 }
 
-fn validate_init_config(config: &InitConfig) -> Result<()> {
+pub(crate) fn validate_init_config(config: &InitConfig) -> Result<()> {
     crate::state_map::validate_state_label(&config.state.label())
         .map_err(|e| TmError::Init(e.to_string()))?;
     Sym::parse_one(&config.blank, "blank").map_err(TmError::Init)?;

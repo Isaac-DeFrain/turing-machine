@@ -57,11 +57,24 @@ impl Direction {
         }
     }
 
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::L => "L",
+            Self::R => "R",
+        }
+    }
+
     pub fn delta(self) -> i32 {
         match self {
             Self::L => -1,
             Self::R => 1,
         }
+    }
+}
+
+impl fmt::Display for Direction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 

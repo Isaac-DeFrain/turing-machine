@@ -4,7 +4,9 @@ use super::symbol_state_table::{SymbolStateRow, SymbolStateTable};
 use crate::error::{Result, TmError};
 use crate::state_map::StateMap;
 use crate::types::{Direction, StateId, Sym, Transition};
-use crate::HEAD_SYMBOL;
+
+/// Separates `write`, direction, and `nextState` in a rules CSV cell.
+pub const TRANSITION_CELL_SEPARATOR: char = '|';
 
 #[derive(Clone, Debug)]
 pub struct TransitionTable {
@@ -70,13 +72,13 @@ impl TransitionTable {
 
 fn format_transition_cell(transition: &Transition, table: &TransitionTable) -> String {
     let next = table.state_label(transition.next).unwrap_or("?");
-    let dir = match transition.dir {
-        Direction::L => "L",
-        Direction::R => "R",
-    };
     format!(
         "{}{}{}{}{}",
-        transition.write, HEAD_SYMBOL, dir, HEAD_SYMBOL, next
+        transition.write,
+        TRANSITION_CELL_SEPARATOR,
+        transition.dir,
+        TRANSITION_CELL_SEPARATOR,
+        next
     )
 }
 
@@ -176,7 +178,7 @@ fn parse_cell(
     read: Sym,
     state_map: &mut StateMap,
 ) -> Result<Transition> {
-    let parts: Vec<&str> = cell.split(HEAD_SYMBOL).collect();
+    let parts: Vec<&str> = cell.split(TRANSITION_CELL_SEPARATOR).collect();
     if parts.len() != 3 {
         return Err(TmError::Table(format!(
             "cell for (read {read}, state {}): expected `write|L or R|nextState`, got {cell:?}",

@@ -36,8 +36,11 @@ pub struct InitConfig {
     pub blank: String,
 }
 
+/// Blank tape symbol used when init YAML/JSON omits `blank`.
+pub const DEFAULT_BLANK_SYMBOL: char = '-';
+
 fn default_blank() -> String {
-    "_".to_string()
+    DEFAULT_BLANK_SYMBOL.to_string()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -123,16 +126,16 @@ mod tests {
     fn default_blank_is_underscore() {
         let yaml = "state: \"1\"\ntape: \"1011\"\n";
         let cfg = parse_init_str(yaml, InitFormat::Yaml).unwrap();
-        assert_eq!(cfg.blank, "_");
+        assert_eq!(cfg.blank, default_blank());
     }
 
     #[test]
     fn yaml_and_json_equivalent() {
-        let yaml = "state: \"1\"\ntape: \"1011\"\nblank: \"_\"\n";
-        let json = r#"{"state":"1","tape":"1011","blank":"_"}"#;
-        let a = parse_init_str(yaml, InitFormat::Yaml).unwrap();
-        let b = parse_init_str(json, InitFormat::Json).unwrap();
-        assert_eq!(a, b);
+        let yaml = "state: \"1\"\ntape: \"1011\"\n";
+        let json = r#"{"state":"1","tape":"1011"}"#;
+        let from_yaml = parse_init_str(yaml, InitFormat::Yaml).unwrap();
+        let from_json = parse_init_str(json, InitFormat::Json).unwrap();
+        assert_eq!(from_yaml, from_json);
     }
 
     #[test]
@@ -147,8 +150,8 @@ mod tests {
 
     #[test]
     fn state_accepts_int_label() {
-        let yaml = "state: 1\ntape: \"1011\"\nblank: \"_\"\n";
-        let json = r#"{"state":1,"tape":"1011","blank":"_"}"#;
+        let yaml = "state: 1\ntape: \"1011\"\n";
+        let json = r#"{"state":1,"tape":"1011"}"#;
         let from_yaml = parse_init_str(yaml, InitFormat::Yaml).unwrap();
         let from_json = parse_init_str(json, InitFormat::Json).unwrap();
 

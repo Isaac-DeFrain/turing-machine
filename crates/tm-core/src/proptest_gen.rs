@@ -3,14 +3,13 @@
 use proptest::prelude::*;
 use proptest::strategy::Strategy;
 
-use crate::csv::parse_rules_csv;
+use crate::csv::{parse_rules_csv, TRANSITION_CELL_SEPARATOR};
 use crate::init::{InitConfig, InitState};
 use crate::machine::{Machine, Tape};
 use crate::tape_init::{
     TapeInit, TapeLayout, HEAD_SYMBOL, LEFT_REPEAT_REGION, RIGHT_REPEAT_REGION,
 };
 use crate::types::{Direction, Sym};
-use crate::HEAD_SYMBOL as RULE_CELL_SEP;
 
 /// Max length of generated finite tape segments and repeat patterns.
 pub const MAX_SEGMENT_LEN: usize = 8;
@@ -25,7 +24,7 @@ pub fn arb_sym() -> impl Strategy<Value = Sym> {
 pub fn arb_csv_sym() -> impl Strategy<Value = Sym> {
     arb_sym().prop_filter_map("CSV-safe symbol", |s| {
         let c = s.as_char();
-        let invalid = [RULE_CELL_SEP, ',', '"', '\n', '\r', ' ', '\t'];
+        let invalid = [TRANSITION_CELL_SEPARATOR, ',', '"', '\n', '\r', ' ', '\t'];
 
         if invalid.contains(&c) || c.is_whitespace() {
             None
@@ -181,17 +180,12 @@ fn build_rules_csv(
         for _ in states {
             out.push(',');
             if let Some((write, dir, next)) = &cells[i] {
-                let d = match dir {
-                    Direction::L => "L",
-                    Direction::R => "R",
-                };
-
                 out.push_str(&format!(
                     "{}{}{}{}{}",
                     write.as_char(),
-                    RULE_CELL_SEP,
-                    d,
-                    RULE_CELL_SEP,
+                    TRANSITION_CELL_SEPARATOR,
+                    dir,
+                    TRANSITION_CELL_SEPARATOR,
                     next
                 ));
             }

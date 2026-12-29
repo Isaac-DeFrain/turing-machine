@@ -57,10 +57,6 @@ fn format_start_node_attrs(head_read: Sym) -> String {
 }
 
 fn format_edge_label(read: Sym, write: Sym, dir: Direction) -> String {
-    let dir = match dir {
-        Direction::L => "L",
-        Direction::R => "R",
-    };
     format!("{} → {}; {}", read, write, dir)
 }
 

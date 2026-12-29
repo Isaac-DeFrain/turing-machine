@@ -13,15 +13,17 @@ mod types;
 #[cfg(test)]
 pub mod proptest_gen;
 
-pub use csv::{parse_rules_csv, SymbolStateRow, SymbolStateTable, TransitionTable};
+pub use csv::{
+    parse_rules_csv, SymbolStateRow, SymbolStateTable, TransitionTable, TRANSITION_CELL_SEPARATOR,
+};
 pub use dot::{write_dot, write_dot_with_style, DotStyle};
 pub use error::{Result, TmError};
 pub use init::{
     detect_init_format_heuristic, load_from_paths, load_from_strings, parse_init_str, InitConfig,
-    InitFormat, InitState,
+    InitFormat, InitState, DEFAULT_BLANK_SYMBOL,
 };
 pub use machine::{Machine, Snapshot, StepResult, Tape, TapeCell};
 pub use state_map::StateMap;
-pub use tape_init::{TapeInit, TapeLayout, HEAD_SYMBOL};
+pub use tape_init::{TapeInit, TapeLayout, HEAD_SYMBOL, LEFT_REPEAT_REGION, RIGHT_REPEAT_REGION};
 pub use tm_file::{load_from_tm_path, load_from_tm_str, parse_tm_str, TmFile, TmInitRef};
 pub use types::{Direction, StateId, Sym, Transition};

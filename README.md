@@ -122,6 +122,37 @@ State diagrams (from each example’s rules and init; regenerate with `just exam
 
 ## Semantics
 
+```mermaid
+flowchart LR
+  subgraph inputs [Inputs]
+    CSV[rules.csv]
+    Init[init.yaml or init.json]
+  end
+
+  subgraph core [tm-core]
+    Parse[parse and validate]
+    TM[Machine plus Tape]
+    Step[step once]
+    DOT[emit DOT]
+  end
+
+  subgraph surfaces [Surfaces]
+    CLI[tm-cli]
+    WASM[tm-wasm]
+    Web[web UI]
+  end
+
+  CSV --> Parse
+  Init --> Parse
+  Parse --> TM
+  TM --> Step
+  TM --> DOT
+  TM --> WASM
+  WASM --> Web
+  DOT --> CLI
+  Step --> CLI
+```
+
 - **Tape**: sparse `i32 → symbol` map; unwritten cells behave as `blank`.
 - **Step**: at `(state, symbol under head)`, apply the matching transition: write, move, change state.
 - **Halt**: if no transition is defined for the current `(state, symbol)`, the machine stops.

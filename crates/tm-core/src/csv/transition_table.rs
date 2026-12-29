@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use super::symbol_state_table::{SymbolStateRow, SymbolStateTable};
 use crate::error::{Result, TmError};
 use crate::state_map::StateMap;
 use crate::types::{Direction, StateId, Sym, Transition};
@@ -35,6 +36,48 @@ impl TransitionTable {
             .iter()
             .map(|((state, read), t)| (*state, *read, t))
     }
+
+    /// Transition table laid out like rules CSV: rows are read symbols, columns are states.
+    pub fn symbol_state_table(&self) -> SymbolStateTable {
+        let states: Vec<String> = self
+            .states
+            .iter()
+            .map(|id| self.state_label(*id).unwrap_or("?").to_string())
+            .collect();
+
+        let rows = self
+            .alphabet
+            .iter()
+            .map(|read| {
+                let cells = self
+                    .states
+                    .iter()
+                    .map(|state_id| {
+                        self.transition(*state_id, *read)
+                            .map(|t| format_transition_cell(t, self))
+                    })
+                    .collect();
+                SymbolStateRow {
+                    read: read.as_char(),
+                    cells,
+                }
+            })
+            .collect();
+
+        SymbolStateTable { states, rows }
+    }
+}
+
+fn format_transition_cell(transition: &Transition, table: &TransitionTable) -> String {
+    let next = table.state_label(transition.next).unwrap_or("?");
+    let dir = match transition.dir {
+        Direction::L => "L",
+        Direction::R => "R",
+    };
+    format!(
+        "{}{}{}{}{}",
+        transition.write, HEAD_SYMBOL, dir, HEAD_SYMBOL, next
+    )
 }
 
 pub fn parse_rules_csv(csv_text: &str) -> Result<TransitionTable> {
@@ -151,6 +194,7 @@ fn parse_cell(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::TmError;
 
     const EXAMPLE: &str = "head,1,2,3\n0,1|R|2,0|R|3,\n1,1|L|2,0|L|3,\n";
 
@@ -220,5 +264,32 @@ mod tests {
         let csv = format!("{EXAMPLE}\n\n\n");
         let table = parse_rules_csv(&csv).expect("parse");
         assert_eq!(table.alphabet.len(), 2);
+    }
+
+    #[test]
+    fn symbol_state_table_matches_binary_add_rules() {
+        const RULES: &str = "head,a,b,c\n0,1|R|b,1|R|c,1|R|a\n1,0|L|b,0|L|c,0|R|a\n";
+        let table = parse_rules_csv(RULES).expect("parse");
+        let grid = table.symbol_state_table();
+        assert_eq!(grid.states, ["a", "b", "c"]);
+        assert_eq!(grid.rows.len(), 2);
+        assert_eq!(grid.rows[0].read, '0');
+        assert_eq!(
+            grid.rows[0].cells,
+            [
+                Some("1|R|b".into()),
+                Some("1|R|c".into()),
+                Some("1|R|a".into())
+            ]
+        );
+        assert_eq!(grid.rows[1].read, '1');
+        assert_eq!(
+            grid.rows[1].cells,
+            [
+                Some("0|L|b".into()),
+                Some("0|L|c".into()),
+                Some("0|R|a".into())
+            ]
+        );
     }
 }

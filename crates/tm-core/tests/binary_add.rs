@@ -89,3 +89,32 @@ fn binary_add_first_step_moves_into_left_addend() {
         StepResult::Halted { .. } => panic!("expected second step to apply"),
     }
 }
+
+#[test]
+fn undo_restores_initial_snapshot_after_many_steps() {
+    let mut machine = load_from_strings(RULES, INIT_YAML, InitFormat::Yaml).expect("load");
+    let initial = machine.snapshot();
+    let mut applied: Vec<StepResult> = Vec::new();
+
+    for _ in 0..8 {
+        let step = machine.step();
+        if matches!(step, StepResult::Halted { .. }) {
+            break;
+        }
+        applied.push(step);
+    }
+
+    assert!(!applied.is_empty());
+    for step in applied.iter().rev() {
+        machine.undo(step).expect("undo");
+    }
+    assert_eq!(machine.snapshot(), initial);
+}
+
+#[test]
+fn undo_rejects_stale_step() {
+    let mut machine = load_from_strings(RULES, INIT_YAML, InitFormat::Yaml).expect("load");
+    let step = machine.step();
+    machine.step();
+    assert!(machine.undo(&step).is_err());
+}

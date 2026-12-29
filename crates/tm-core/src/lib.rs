@@ -13,7 +13,7 @@ mod types;
 #[cfg(test)]
 pub mod proptest_gen;
 
-pub use csv::{parse_rules_csv, TransitionTable};
+pub use csv::{parse_rules_csv, SymbolStateRow, SymbolStateTable, TransitionTable};
 pub use dot::{write_dot, write_dot_with_style, DotStyle};
 pub use error::{Result, TmError};
 pub use init::{

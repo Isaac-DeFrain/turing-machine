@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::csv::TransitionTable;
 use crate::error::{Result, TmError};
@@ -48,6 +48,7 @@ impl Tape {
                 return pat[offset % pat.len()];
             }
         }
+
         self.blank
     }
 
@@ -141,7 +142,7 @@ pub struct Machine {
     pub step_count: u64,
 }
 
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum StepResult {
     Applied {
@@ -235,6 +236,48 @@ impl Machine {
             head_before,
             head_after: self.head,
         }
+    }
+
+    /// Reverses one applied step. The `step` value must be the JSON-deserialized result of
+    /// the most recent [`Self::step`] call on this machine.
+    pub fn undo(&mut self, step: &StepResult) -> Result<()> {
+        let StepResult::Applied {
+            head,
+            prev_state,
+            next_state,
+            head_before,
+            head_after,
+            ..
+        } = step
+        else {
+            return Err(TmError::Init("cannot undo a halted step".into()));
+        };
+
+        if self.step_count == 0 {
+            return Err(TmError::Init("cannot undo: no steps applied".into()));
+        }
+
+        if self.head != *head_after {
+            return Err(TmError::Init(format!(
+                "cannot undo: head mismatch (expected {head_after}, got {})",
+                self.head
+            )));
+        }
+
+        if self.state != *next_state {
+            return Err(TmError::Init(format!(
+                "cannot undo: state mismatch (expected state id {next_state}, got {})",
+                self.state
+            )));
+        }
+
+        let read_sym = Sym::new(*head).map_err(TmError::Init)?;
+        self.tape.write(*head_before, read_sym);
+        self.head = *head_before;
+        self.state = *prev_state;
+        self.step_count -= 1;
+
+        Ok(())
     }
 
     pub fn is_halted(&self) -> bool {

@@ -1,6 +1,6 @@
 //! Browser WASM bindings for [`tm_core::Machine`].
 
-use tm_core::{load_from_strings, InitFormat, Machine, Result, TmError};
+use tm_core::{load_from_strings, InitFormat, Machine, Result, StepResult, TmError};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(start)]
@@ -89,6 +89,19 @@ impl WasmMachine {
         self.machine.tape_string(left, right)
     }
 
+    /// Reverses one applied step using JSON from a prior [`Self::step`] call.
+    pub fn undo(&mut self, step_json: &str) -> std::result::Result<(), JsValue> {
+        let step: StepResult = serde_json::from_str(step_json)
+            .map_err(|e| JsValue::from_str(&format!("invalid step JSON: {e}")))?;
+        self.machine.undo(&step).map_err(js_err)
+    }
+
+    /// Rules table as JSON ([`SymbolStateTable`]).
+    pub fn symbol_state_table(&self) -> std::result::Result<String, JsValue> {
+        let table = self.machine.table.symbol_state_table();
+        serde_json::to_string(&table).map_err(|e| js_err(TmError::Init(e.to_string())))
+    }
+
     /// Rebuild from the same rules/init strings passed to the constructor.
     pub fn reset(&mut self) -> std::result::Result<(), JsValue> {
         self.machine = machine_from_strings(&self.rules_csv, &self.init_str, self.init_format)
@@ -124,5 +137,16 @@ mod tests {
 
         let dot = m.dot().expect("dot");
         assert!(dot.contains("digraph tm"));
+
+        let snap_before: serde_json::Value =
+            serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
+        let step_json = m.step().expect("step");
+        m.undo(&step_json).expect("undo");
+        let snap_after: serde_json::Value =
+            serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
+        assert_eq!(snap_before, snap_after);
+
+        let grid = m.symbol_state_table().expect("grid");
+        assert!(grid.contains("\"states\""));
     }
 }

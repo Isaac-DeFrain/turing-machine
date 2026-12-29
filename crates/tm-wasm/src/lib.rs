@@ -3,6 +3,12 @@
 use tm_core::{load_from_strings, InitFormat, Machine, Result, TmError};
 use wasm_bindgen::prelude::*;
 
+#[wasm_bindgen(start)]
+pub fn wasm_start() {
+    #[cfg(feature = "console_error_panic_hook")]
+    console_error_panic_hook::set_once();
+}
+
 fn js_err(err: TmError) -> JsValue {
     JsValue::from_str(&err.to_string())
 }
@@ -109,6 +115,7 @@ mod tests {
         let mut m = WasmMachine::new(RULES, INIT, "yaml").expect("init");
         let snap: serde_json::Value =
             serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
+
         assert_eq!(snap["state"], "a");
         assert_eq!(snap["halted"], false);
 

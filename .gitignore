@@ -1,7 +1,11 @@
 /target/
-crates/tm-wasm/pkg/
 **/*.rs.bk
 *.pdb
+web/pkg/
+web/node_modules/
+web/dist/
+crates/tm-wasm/pkg/
+crates/tm-wasm/web/
 
 /result
 /result-*

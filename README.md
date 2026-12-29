@@ -5,7 +5,7 @@ Deterministic single-tape Turing machine simulator:
 - transition rules `.csv`
 - initial config `.json` or `.yaml`
 - Rust library (`tm-core`) and CLI (`tm`)
-- `tm-wasm` stub for a future browser UI (not wired into the Cargo workspace yet)
+- browser UI (`web/`) stepping the machine via `tm-wasm` (WASM)
 
 ## CSV transition rules format
 
@@ -149,11 +149,24 @@ cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_a
 | `tm-cli`     | Workspace member: `validate`, `dot`, `run` (binary name `tm`)            |
 | `tm-wasm`    | Workspace member: `WasmMachine` (`wasm-bindgen`) for a future browser UI |
 
-A `web/` front end is planned next. From `nix develop` (provides `lld` / `wasm-ld` and `wasm-pack`):
+### Browser UI (`web/`)
+
+From `nix develop` (provides `nodejs`, `lld` / `wasm-ld`, and `wasm-pack`):
 
 ```bash
-just web   # wasm-pack output → crates/tm-wasm/pkg/
+just web      # wasm-pack output → web/pkg/
+just web-dev  # build WASM, then Vite dev server
 ```
+
+Or from `web/`:
+
+```bash
+npm run wasm   # same as `just web` from repo root
+npm run dev
+npm run build  # static site in web/dist/
+```
+
+Load `rules.csv` and init via file inputs, or use **Load `binary_add` example** for a one-click demo. **Step** advances the machine; **Reset** restores the initial configuration.
 
 ## CLI
 
@@ -178,7 +191,8 @@ just build
 just lint
 just test
 just examples # writes svg/<example>/ from examples/*/
-just web      # WASM pkg for the browser UI
+just web      # WASM pkg → web/pkg/
+just web-dev  # WASM + Vite dev server
 nix build     # packages tm-core only
 nix flake check
 ```

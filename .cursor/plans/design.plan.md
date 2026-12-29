@@ -16,7 +16,7 @@ todos:
     status: completed
   - id: web-ui
     content: "Vite TS app: file load, tape view, play/pause, STEPS_PER_SEC, Graphviz SVG tab"
-    status: pending
+    status: in_progress
   - id: ci-optional
     content: GitHub Actions rustfmt/clippy/test (optional; Nix flake check exists today)
     status: pending
@@ -27,17 +27,17 @@ isProject: false
 
 ## Status snapshot (2025-12-28)
 
-| Area               | State    | Notes                                                                                                                                |
-| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Phase 1**        | **Done** | Core, DOT, workspace crates, README, `examples/binary_add` + `rule_110`.                                                             |
-| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in [`svg/`](svg/) diagrams in README.                                 |
-| **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/) (member crate; bindings not implemented yet). |
-| **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                      |
-| **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                           |
-| **tm-wasm / web**  | Partial  | [`WasmMachine`](crates/tm-wasm/src/lib.rs) (`wasm-bindgen`); host unit test; no `web/` package yet.                                  |
-| **Docs / tooling** | Partial  | README + [`justfile`](justfile) (`build`, `lint`, `test`, `examples`); [`flake.nix`](flake.nix) devShell; no GitHub Actions yet.     |
+| Area               | State    | Notes                                                                                                                                     |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 1**        | **Done** | Core, DOT, workspace crates, README, `examples/binary_add` + `rule_110`.                                                                  |
+| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in [`svg/`](svg/) diagrams in README.                                      |
+| **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`). |
+| **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                           |
+| **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                |
+| **tm-wasm / web**  | Partial  | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) minimal UI (step, tape, `binary_add`); play/diagram tab still open.           |
+| **Docs / tooling** | Partial  | README + [`justfile`](justfile) (`web`, `web-dev`); [`flake.nix`](flake.nix) adds `nodejs` + `wasm-pack`; no GitHub Actions yet.          |
 
-**Next slice:** Phase 3b — scaffold `web/` + `wasm-pack` wiring; manual step + tape view in browser.
+**Next slice:** Phase 4 — play/pause + `STEPS_PER_SEC`; Graphviz diagram tab in browser.
 
 ## Goals
 
@@ -122,28 +122,6 @@ tape: "10|11"
 - **CLI / `load_from_paths`**: by init path extension — `.yaml`/`.yml` → YAML; `.json` → JSON; otherwise error with hint.
 - **WASM / string-only loads**: pass `InitFormat` from the web app (file extension); optional [`detect_init_format_heuristic`](crates/tm-core/src/init.rs) for pasted text only.
 
-## Repository layout (Cargo workspace)
-
-```txt
-turing-machine/
-  Cargo.toml                 # workspace members: tm-core, tm-cli, tm-wasm
-  crates/
-    tm-core/                   # pure logic, unit tests
-    tm-cli/                    # binary `tm`: validate, dot, run
-    tm-wasm/                   # wasm-bindgen API (phase 3)
-  web/                         # Vite + TypeScript (phase 3–4; not created yet)
-  examples/
-    <name>/
-      rules.csv
-      init.yaml                # or init.json
-  svg/<name>/                  # generated diagrams for README (`just examples`)
-  scripts/
-    generate-example-svgs.sh
-  README.md
-  justfile
-  flake.nix
-```
-
 **Why split crates**: keeps the step loop testable without WASM/IO; CLI and web share one parser and one `Machine::step()`.
 
 ## `tm-core` API (current)
@@ -181,15 +159,17 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 - **Repo assets**: `just examples` runs [`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh); README embeds [`svg/binary_add/binary_add.svg`](svg/binary_add/binary_add.svg) and [`svg/rule_110/rule_110.svg`](svg/rule_110/rule_110.svg).
 - **Web diagram tab (phase 4)**: bundle **@hpcc-js/wasm** Graphviz (or similar) to layout DOT client-side into SVG — no server.
 
-## Web UI (`web/`) — planned
+## Web UI (`web/`)
 
-**Stack**: Vite + TypeScript, static CSS in `web/src/style.css`, WASM from `tm-wasm` (`wasm-pack build --target web`).
+**Stack**: Vite + TypeScript, static CSS in [`web/src/style.css`](web/src/style.css), WASM from `tm-wasm` (`just web` → `web/pkg/`).
 
-**UX (v1)**:
+**Shipped (phase 3):** file inputs, one-click `binary_add`, tape window around head, Step / Reset, halted banner, state / step count / head index.
 
-1. Load `rules.csv` + init file (file inputs or drag-drop).
-2. **Panels**: tape view (cells around head), current state + step count + halted banner; diagram in phase 4.
-3. **Controls**: Play/Pause, Step, Reset, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
+**Phase 4 UX (remaining):**
+
+1. Drag-drop for rules + init (optional).
+2. **Diagram** tab: client-side Graphviz from `WasmMachine::dot()`.
+3. **Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
 
 **Animation loop**:
 
@@ -235,29 +215,29 @@ Do in order; check off in this file as items land.
 ### 3a — `tm-wasm` crate
 
 - [x] `wasm-bindgen` + JSON `String` via `serde_json` for `step` / `snapshot`.
-- [ ] `wasm32-unknown-unknown` + `wasm-pack` in README / `flake.nix` devShell.
+- [x] `wasm32-unknown-unknown` + `wasm-pack` in README / `flake.nix` devShell (`just web` → `web/pkg/`).
 - [x] [`WasmMachine`](crates/tm-wasm/src/lib.rs): stored rules/init for `reset()`; `tape_render`, `dot`.
 - [x] Host smoke test (`binary_add` fixture).
-- [ ] `console_error_panic_hook` in debug WASM builds (document).
+- [x] `console_error_panic_hook` (default feature; `#[wasm_bindgen(start)]` in [`lib.rs`](crates/tm-wasm/src/lib.rs)).
 
 ### 3b — Minimal `web/`
 
-- [ ] `npm create vite@latest web -- --template vanilla-ts` (or equivalent); external CSS only.
-- [ ] `package.json` script: `wasm-pack build ../crates/tm-wasm --target web --out-dir ../web/pkg`.
-- [ ] Load example files or file inputs → `init_machine` → render tape from `snapshot` / `tape_render`.
-- [ ] Single **Step** button; show `halted` and `step_count`.
+- [x] Vite + vanilla TypeScript scaffold ([`web/`](web/)); external CSS only ([`style.css`](web/src/style.css)).
+- [x] `package.json` + [`just web`](justfile): `wasm-pack` → `web/pkg/`.
+- [x] File inputs + **Load `binary_add` example** → `WasmMachine` → tape from `tape_render` / `snapshot`.
+- [x] **Step** / **Reset**; show `halted`, `step_count`, state, head index.
 
-**Exit criteria for phase 3:** binary_add loads in browser; one step updates tape and state without reload.
+**Exit criteria for phase 3:** `binary_add` loads in browser; one step updates tape and state without reload. _(Verify with `just web-dev`.)_
 
 ## Incremental delivery
 
-| Phase          | Deliverable                                                                      | Status                    |
-| -------------- | -------------------------------------------------------------------------------- | ------------------------- |
-| **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                  |
-| **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                  |
-| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **In progress** (3a done) |
-| **4**          | Play/pause + `STEPS_PER_SEC`; diagram tab with WASM Graphviz layout              | Not started               |
-| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started               |
+| Phase          | Deliverable                                                                      | Status                  |
+| -------------- | -------------------------------------------------------------------------------- | ----------------------- |
+| **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                |
+| **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                |
+| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **Done** (phase 4 next) |
+| **4**          | Play/pause + `STEPS_PER_SEC`; diagram tab with WASM Graphviz layout              | Not started             |
+| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started             |
 
 ## Tooling and quality
 

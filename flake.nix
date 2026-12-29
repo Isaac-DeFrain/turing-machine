@@ -48,6 +48,7 @@
           deadnix
           graphviz
           just
+          nodejs_26
           shellcheck
           shfmt
           lld

@@ -1,5 +1,8 @@
 import { initFormatFromFilename } from "../tm/format";
 
+import { Button } from "./Button";
+import { Panel } from "./Panel";
+
 interface LoadPanelProps {
   wasmReady: boolean;
   bootError: string | null;
@@ -12,6 +15,8 @@ interface LoadPanelProps {
   onLoadExample: () => void;
   onInitialize: () => void;
 }
+
+const FILE_LABEL_CLASSES = "flex flex-[1_1_14rem] flex-col gap-1.5 text-sm";
 
 export function LoadPanel({
   wasmReady,
@@ -32,19 +37,18 @@ export function LoadPanel({
       : "Loading WASM…";
 
   return (
-    <section className="panel load-panel" aria-labelledby="load-heading">
-      <h2 id="load-heading">Machine files</h2>
-      <p className="status" role="status">
+    <Panel headingId="load-heading" title="Machine files">
+      <p className="mb-3 text-muted" role="status">
         {statusText}
       </p>
       {(bootError ?? error) && (
-        <p className="error" role="alert">
+        <p className="mb-3 font-medium text-error" role="alert">
           {bootError ?? error}
         </p>
       )}
 
-      <div className="load-row">
-        <label className="file-label">
+      <div className="mb-4 flex flex-wrap gap-4">
+        <label className={FILE_LABEL_CLASSES}>
           Rules (CSV)
           <input
             type="file"
@@ -58,7 +62,7 @@ export function LoadPanel({
             }}
           />
         </label>
-        <label className="file-label">
+        <label className={FILE_LABEL_CLASSES}>
           Init (YAML or JSON)
           <input
             type="file"
@@ -80,23 +84,19 @@ export function LoadPanel({
         </label>
       </div>
 
-      <div className="load-actions">
-        <button
-          type="button"
-          className="secondary"
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
           disabled={!exampleEnabled}
           onClick={onLoadExample}
         >
-          Load <code>binary_add</code> example
-        </button>
-        <button
-          type="button"
-          disabled={!canInitialize}
-          onClick={onInitialize}
-        >
+          Load <code className="font-mono text-[0.9em]">binary_add</code>{" "}
+          example
+        </Button>
+        <Button disabled={!canInitialize} onClick={onInitialize}>
           Initialize
-        </button>
+        </Button>
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -1,4 +1,10 @@
-import type { InitFormat } from "./types";
+import type {
+  AppliedStep,
+  InitFormat,
+  Snapshot,
+  StepResult,
+  SymbolStateTable,
+} from "./types";
 
 export function initFormatFromFilename(name: string): InitFormat | null {
   const lower = name.toLowerCase();
@@ -21,6 +27,18 @@ export function formatWasmError(err: unknown): string {
   return String(err);
 }
 
-export function parseSnapshot(json: string) {
-  return JSON.parse(json) as import("./types").Snapshot;
+export function parseSnapshot(json: string): Snapshot {
+  return JSON.parse(json) as Snapshot;
+}
+
+export function parseStepResult(json: string): StepResult {
+  return JSON.parse(json) as StepResult;
+}
+
+export function parseSymbolStateTable(json: string): SymbolStateTable {
+  return JSON.parse(json) as SymbolStateTable;
+}
+
+export function isAppliedStep(result: StepResult): result is AppliedStep {
+  return result.kind === "applied";
 }

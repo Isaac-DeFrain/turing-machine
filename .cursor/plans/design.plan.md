@@ -161,14 +161,14 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
 ## Web UI (`web/`)
 
-**Stack**: Vite + React + TypeScript, static CSS in [`web/src/style.css`](web/src/style.css), WASM from `tm-wasm` (`just web` → `web/pkg/`).
+**Stack**: Vite + React + TypeScript, Tailwind CSS v4 utility classes (theme tokens in [`web/src/style.css`](web/src/style.css)), WASM from `tm-wasm` (`just web` → `web/pkg/`).
 
-**Shipped (phase 3):** file inputs, one-click `binary_add`, tape window around head, Step / Reset, halted banner, state / step count / head index.
+**Shipped (phase 3 + tape UI):** file inputs, one-click `binary_add`, single-row tape (viewport-sized window, head centered, index labels), symbol state table with active cell highlight, write flash animation, last-move direction, Step / Step back / Reset, per-session step history in `localStorage` (`tm.history`) with clickable rewind, halted banner, state / step count / head index.
 
 **Phase 4 UX (remaining):**
 
 1. Drag-drop for rules + init (optional).
-2. **Diagram** tab: client-side Graphviz from `WasmMachine::dot()`.
+2. **Diagram** tab: client-side Graphviz from `WasmMachine::dot()`; animate the edge taken and resulting state per step (reuse step history `fromState` + read symbol; optional stable Graphviz `id`s in DOT for SVG highlighting).
 3. **Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
 
 **Animation loop**:
@@ -188,6 +188,8 @@ on tick: wasm.step(); if halted → pause; refresh snapshot → re-render tape
 | `dot()`                                                       | `Machine::write_dot` → UTF-8 string                      |
 | `reset()`                                                     | Re-parse from stored rules/init (keep strings in handle) |
 | `tape_render(left, right)`                                    | `Machine::tape_string` (convenience for UI window)       |
+| `undo(step_json)`                                             | `Machine::undo` (reverse one applied step)                 |
+| `symbol_state_table()`                                        | `TransitionTable::symbol_state_table` as JSON              |
 
 Errors: map `TmError` to `String` / `JsError` at the boundary; no panics across WASM.
 

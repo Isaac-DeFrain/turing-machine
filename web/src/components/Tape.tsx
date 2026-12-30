@@ -59,9 +59,7 @@ export function Tape({ head, renderWindow }: TapeProps) {
   const symbols = renderWindow(left, right);
 
   return (
-    <div className="mt-5">
-      <p className="mb-2 text-sm text-muted">Tape</p>
-      <div className="relative">
+    <div className="relative">
         <div
           ref={containerRef}
           className="flex flex-nowrap justify-center gap-1.5 overflow-hidden"
@@ -101,7 +99,6 @@ export function Tape({ head, renderWindow }: TapeProps) {
         >
           ▲
         </div>
-      </div>
     </div>
   );
 }

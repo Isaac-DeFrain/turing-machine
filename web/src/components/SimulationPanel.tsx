@@ -1,7 +1,9 @@
 import type { HistoryEntry, Snapshot, SymbolStateTable } from "../tm/types";
 
 import { Button } from "./Button";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { Panel } from "./Panel";
+import { StateDiagram } from "./StateDiagram";
 import { StepHistory } from "./StepHistory";
 import { SymbolStateTableView } from "./SymbolStateTableView";
 import { Tape } from "./Tape";
@@ -85,16 +87,31 @@ export function SimulationPanel({
         <MetaItem label="Head index" value={snapshot.head} />
       </dl>
 
-      <Tape head={snapshot.head} renderWindow={renderWindow} />
+      <CollapsibleSection title="Tape">
+        <Tape head={snapshot.head} renderWindow={renderWindow} />
+      </CollapsibleSection>
 
-      <SymbolStateTableView
-        table={symbolStateTable}
-        state={snapshot.state}
-        headSymbol={headSymbol}
-        halted={snapshot.halted}
-      />
+      <CollapsibleSection title="Symbol state table">
+        <SymbolStateTableView
+          table={symbolStateTable}
+          state={snapshot.state}
+          headSymbol={headSymbol}
+          halted={snapshot.halted}
+        />
+      </CollapsibleSection>
 
-      <StepHistory entries={historyEntries} onRewindTo={onRewindTo} />
+      <CollapsibleSection title="State diagram">
+        <StateDiagram
+          svg={diagramSvg}
+          error={diagramError}
+          state={snapshot.state}
+          lastEdge={lastDiagramEdge}
+        />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Step history" defaultOpen={false}>
+        <StepHistory entries={historyEntries} onRewindTo={onRewindTo} />
+      </CollapsibleSection>
     </Panel>
   );
 }

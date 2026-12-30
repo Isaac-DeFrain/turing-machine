@@ -17,9 +17,7 @@ export function SymbolStateTableView({
   const stateCol = table.states.indexOf(state);
 
   return (
-    <div className="mt-5">
-      <p className="mb-2 text-sm text-muted">Symbol state table</p>
-      <div className="overflow-x-auto">
+    <div className="overflow-x-auto">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr>
@@ -73,7 +71,6 @@ export function SymbolStateTableView({
             ))}
           </tbody>
         </table>
-      </div>
     </div>
   );
 }

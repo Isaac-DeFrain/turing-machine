@@ -7,13 +7,11 @@ interface StepHistoryProps {
 
 export function StepHistory({ entries, onRewindTo }: StepHistoryProps) {
   if (entries.length === 0) {
-    return null;
+    return <p className="text-sm text-muted">No steps yet.</p>;
   }
 
   return (
-    <div className="mt-5">
-      <p className="mb-2 text-sm text-muted">Step history</p>
-      <ol className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-line p-2 text-sm">
+    <ol className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-line p-2 text-sm">
         {entries.map((entry, i) => (
           <li key={i}>
             <button
@@ -31,7 +29,6 @@ export function StepHistory({ entries, onRewindTo }: StepHistoryProps) {
             </button>
           </li>
         ))}
-      </ol>
-    </div>
+    </ol>
   );
 }

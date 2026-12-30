@@ -1,3 +1,4 @@
+[private]
 default:
     @just --list
 
@@ -13,17 +14,23 @@ lint:
     shellcheck scripts/*.sh
     shfmt -d -i 2 -bn -ci scripts
 
+# Run all tests.
 test:
     cargo test --workspace
+    cd web && npm test
 
 # WASM bindings for the browser (`web/pkg/`).
 web:
     rustup target add wasm32-unknown-unknown
     wasm-pack build crates/tm-wasm --target web --out-dir ../../web/pkg
 
+# Install Node dependencies for `web/`.
+install:
+    cd web && npm install
+
 # Build WASM pkg then run the Vite dev server (requires Node in the environment).
-web-dev: web
-    cd web && npm install && npm run dev
+web-dev: web install
+    cd web && npm run dev
 
 # Graphviz DOT + SVG beside each machine under `examples/<name>/`.
 examples:

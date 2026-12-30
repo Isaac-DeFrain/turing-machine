@@ -197,6 +197,7 @@ cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_a
 From `nix develop` (provides `nodejs`, `lld` / `wasm-ld`, and `wasm-pack`):
 
 ```bash
+just install  # npm install in web/
 just web      # wasm-pack output → web/pkg/
 just web-dev  # build WASM, then Vite dev server
 ```
@@ -234,13 +235,14 @@ just build
 just lint
 just test
 just examples # writes examples/<example>/*.dot and *.svg
+just install  # npm install in web/
 just web      # WASM pkg → web/pkg/
 just web-dev  # WASM + Vite dev server
 nix build     # packages tm-core only
 nix flake check
 ```
 
-[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
+[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`), `install` (`web/` npm dependencies). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

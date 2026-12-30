@@ -103,18 +103,30 @@ init: init.yaml
 
 CLI: `cargo run -p tm-cli -- validate -f examples/binary_add/binary_add.tm`
 
-Bundled examples:
+Bundled examples (each directory has `rules.csv`, init, optional `.tm`, and `{name}.dot` / `{name}.svg` from `just examples`):
 
-| Directory                                      | Notes                                                                       |
-| ---------------------------------------------- | --------------------------------------------------------------------------- |
-| [`examples/binary_add/`](examples/binary_add/) | Two-number binary add; [`binary_add.tm`](examples/binary_add/binary_add.tm) |
-| [`examples/rule_110/`](examples/rule_110/)     | Rule 110–style machine with repeating tape sides                            |
+| Directory                                                | States (approx.) | Notes                                             |
+| -------------------------------------------------------- | ---------------- | ------------------------------------------------- |
+| [`examples/binary_add/`](examples/binary_add/)           | 3                | Add two binary integers on the tape               |
+| [`examples/busy_beaver_2/`](examples/busy_beaver_2/)     | 2                | Classic 2-state busy beaver (halts on `1` in `B`) |
+| [`examples/busy_beaver_3/`](examples/busy_beaver_3/)     | 4                | Classic 3-state busy beaver + halt state `H`      |
+| [`examples/parity/`](examples/parity/)                   | 2                | Parity of `0`/`1` run; halts on blank `_`         |
+| [`examples/bit_flip/`](examples/bit_flip/)               | 2                | Complement every bit until blank                  |
+| [`examples/unary_increment/`](examples/unary_increment/) | 2                | Append one `1` to a unary block                   |
+| [`examples/erase_ones/`](examples/erase_ones/)           | 2                | Write `0` over each `1` while scanning right      |
+| [`examples/find_double_one/`](examples/find_double_one/) | 3                | Detect substring `11`                             |
+| [`examples/mod3_counter/`](examples/mod3_counter/)       | 3                | Unary counter modulo 3 (triangle of states)       |
+| [`examples/rule_110/`](examples/rule_110/)               | 4                | Rule 110–style machine with repeating tape sides  |
 
 State diagrams (from each example’s rules and init; regenerate with `just examples`):
 
 **[`binary_add`](examples/binary_add/)**
 
 ![binary_add state diagram](examples/binary_add/binary_add.svg)
+
+**[`mod3_counter`](examples/mod3_counter/)** (typical small 3-state layout)
+
+![mod3_counter state diagram](examples/mod3_counter/mod3_counter.svg)
 
 **[`rule_110`](examples/rule_110/)**
 

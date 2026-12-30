@@ -1,0 +1,4 @@
+head,flip,stop
+0,1|R|flip,
+1,0|R|flip,
+_,_|L|stop,

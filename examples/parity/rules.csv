@@ -1,0 +1,3 @@
+head,even,odd
+0,0|R|even,0|R|odd
+1,1|R|odd,1|R|even

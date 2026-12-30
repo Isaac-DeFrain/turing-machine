@@ -1,0 +1,4 @@
+head,erase,stop
+0,0|R|erase,
+1,0|R|erase,
+_,_|L|stop,

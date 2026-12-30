@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { WasmMachine } from "../pkg/tm_wasm.js";
 
-import binaryAddRules from "../../examples/binary_add/rules.csv?raw";
-import binaryAddInit from "../../examples/binary_add/init.yaml?raw";
-
 import { Banner } from "./components/Banner";
 import { LoadPanel } from "./components/LoadPanel";
 import { SimulationPanel } from "./components/SimulationPanel";
@@ -18,6 +15,7 @@ import {
   parseStepResult,
   parseSymbolStateTable,
 } from "./tm/format";
+import { bundledExampleById } from "./tm/bundledExamples";
 import { canLoadMachine, resolveLoadMode } from "./tm/tmLoad";
 import type { InitFormat, Snapshot, SymbolStateTable } from "./tm/types";
 
@@ -37,6 +35,7 @@ export function App() {
     useState<SymbolStateTable | null>(null);
   const [headSymbol, setHeadSymbol] = useState("");
   const [renderTick, setRenderTick] = useState(0);
+  const [diagramDot, setDiagramDot] = useState<string | null>(null);
 
   const refreshFromMachine = useCallback((machine: WasmMachine) => {
     const snap = parseSnapshot(machine.snapshot());
@@ -49,14 +48,19 @@ export function App() {
     setSymbolStateTable(parseSymbolStateTable(machine.symbol_state_table()));
   }, []);
 
+  const loadDiagramDot = useCallback((machine: WasmMachine) => {
+    setDiagramDot(machine.dotWithIds());
+  }, []);
+
   const bindMachine = useCallback(
     (machine: WasmMachine) => {
       machineRef.current = machine;
       clear();
       loadSymbolStateTable(machine);
+      loadDiagramDot(machine);
       refreshFromMachine(machine);
     },
-    [clear, loadSymbolStateTable, refreshFromMachine],
+    [clear, loadSymbolStateTable, loadDiagramDot, refreshFromMachine],
   );
 
   const initMachine = useCallback(() => {
@@ -78,6 +82,7 @@ export function App() {
       machineRef.current = null;
       setSnapshot(null);
       setSymbolStateTable(null);
+      setDiagramDot(null);
       setError(formatWasmError(err));
     }
   }, [rulesText, initText, initFormat, tmManifest, tmFiles, bindMachine]);
@@ -89,23 +94,39 @@ export function App() {
     };
   }, []);
 
-  const loadExampleAndInit = useCallback(() => {
-    setRulesText(binaryAddRules);
-    setInitText(binaryAddInit);
-    setInitFormat("yaml");
-    setError(null);
+  const loadExampleAndInit = useCallback(
+    (exampleId: string) => {
+      const example = bundledExampleById(exampleId);
+      if (!example) {
+        setError(`Unknown example: ${exampleId}`);
+        return;
+      }
 
-    try {
-      machineRef.current?.free();
-      const machine = new WasmMachine(binaryAddRules, binaryAddInit, "yaml");
-      bindMachine(machine);
-    } catch (err) {
-      machineRef.current = null;
-      setSnapshot(null);
-      setSymbolStateTable(null);
-      setError(formatWasmError(err));
-    }
-  }, [bindMachine]);
+      setRulesText(example.rules);
+      setInitText(example.init);
+      setInitFormat(example.initFormat);
+      setTmManifest("");
+      setTmFiles({});
+      setError(null);
+
+      try {
+        machineRef.current?.free();
+        const machine = new WasmMachine(
+          example.rules,
+          example.init,
+          example.initFormat,
+        );
+        bindMachine(machine);
+      } catch (err) {
+        machineRef.current = null;
+        setSnapshot(null);
+        setSymbolStateTable(null);
+        setDiagramDot(null);
+        setError(formatWasmError(err));
+      }
+    },
+    [bindMachine],
+  );
 
   const renderWindow = useCallback(
     (left: number, right: number): string => {
@@ -195,11 +216,12 @@ export function App() {
       machine.reset();
       clear();
       setError(null);
+      loadDiagramDot(machine);
       refreshFromMachine(machine);
     } catch (err) {
       setError(formatWasmError(err));
     }
-  }, [clear, refreshFromMachine]);
+  }, [clear, loadDiagramDot, refreshFromMachine]);
 
   const canInitialize =
     wasmReady && canLoadMachine(rulesText, initText, tmManifest, tmFiles);
@@ -251,6 +273,7 @@ export function App() {
           headSymbol={headSymbol}
           historyEntries={entries}
           historyCurrent={current}
+          diagramDot={diagramDot}
           canRewind={entries.length > 0}
           renderWindow={renderWindow}
           onStep={handleStep}

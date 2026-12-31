@@ -6,6 +6,11 @@ default:
 build:
     cargo build --workspace
 
+# Web TypeScript (`npm run check`) and Nix flake checks (all default systems).
+check:
+    cd web && npm run check
+    nix flake check --all-systems
+
 # Format check, Clippy (warnings denied), and shell script lint/format.
 lint:
     cargo fmt --all -- --check

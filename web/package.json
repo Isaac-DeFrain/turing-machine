@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "wasm": "wasm-pack build ../crates/tm-wasm --target web --out-dir ../../web/pkg",
+    "check": "tsc -b",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",

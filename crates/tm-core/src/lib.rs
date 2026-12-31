@@ -20,7 +20,7 @@ pub use dot::{write_dot, write_dot_with_ids, write_dot_with_style, DotStyle};
 pub use error::{Result, TmError};
 pub use init::{
     detect_init_format_heuristic, load_from_paths, load_from_strings, parse_init_str, InitConfig,
-    InitFormat, InitState, DEFAULT_BLANK_SYMBOL,
+    InitFormat, InitState,
 };
 pub use machine::{Machine, Snapshot, StepResult, Tape, TapeCell};
 pub use state_map::StateMap;
@@ -29,4 +29,4 @@ pub use tm_file::{
     load_from_tm_path, load_from_tm_str, load_from_tm_str_with_files, parse_tm_str, TmFile,
     TmInitRef,
 };
-pub use types::{Direction, StateId, Sym, Transition};
+pub use types::{Direction, StateId, Sym, Transition, DEFAULT_BLANK_SYMBOL};

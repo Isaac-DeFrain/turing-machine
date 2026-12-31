@@ -7,7 +7,6 @@ use crate::csv::parse_rules_csv;
 use crate::error::{Result, TmError};
 use crate::machine::Machine;
 use crate::tape_init::TapeInit;
-use crate::types::Sym;
 
 /// Initial state from init YAML/JSON: a rules-table label as text or as a number (`1` → `"1"`).
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -32,15 +31,6 @@ pub struct InitConfig {
     pub state: InitState,
     #[serde(deserialize_with = "crate::tape_init::serde_field::deserialize")]
     pub tape: TapeInit,
-    #[serde(default = "default_blank")]
-    pub blank: String,
-}
-
-/// Blank tape symbol used when init YAML/JSON omits `blank`.
-pub const DEFAULT_BLANK_SYMBOL: char = '-';
-
-fn default_blank() -> String {
-    DEFAULT_BLANK_SYMBOL.to_string()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,7 +46,7 @@ impl InitFormat {
             .and_then(|e| e.to_str())
             .map(str::to_ascii_lowercase)
         {
-            Some(ext) if ext == "yaml" || ext == "yml" => Ok(Self::Yaml),
+            Some(ext) if ["yaml", "yml"].contains(&ext.as_str()) => Ok(Self::Yaml),
             Some(ext) if ext == "json" => Ok(Self::Json),
             other => Err(TmError::InitExtension {
                 path: path.to_path_buf(),
@@ -79,7 +69,6 @@ pub fn parse_init_str(s: &str, format: InitFormat) -> Result<InitConfig> {
 pub(crate) fn validate_init_config(config: &InitConfig) -> Result<()> {
     crate::state_map::validate_state_label(&config.state.label())
         .map_err(|e| TmError::Init(e.to_string()))?;
-    Sym::parse_one(&config.blank, "blank").map_err(TmError::Init)?;
     Ok(())
 }
 
@@ -123,10 +112,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_blank_is_underscore() {
-        let yaml = "state: \"1\"\ntape: \"1011\"\n";
-        let cfg = parse_init_str(yaml, InitFormat::Yaml).unwrap();
-        assert_eq!(cfg.blank, default_blank());
+    fn rejects_legacy_blank_field() {
+        let yaml = "state: \"1\"\ntape: \"a\"\nblank: \"_\"\n";
+        let err = parse_init_str(yaml, InitFormat::Yaml).unwrap_err();
+        let TmError::Init(msg) = err else {
+            panic!("expected init error");
+        };
+        assert!(msg.contains("unknown field"), "{msg}");
     }
 
     #[test]
@@ -136,16 +128,6 @@ mod tests {
         let from_yaml = parse_init_str(yaml, InitFormat::Yaml).unwrap();
         let from_json = parse_init_str(json, InitFormat::Json).unwrap();
         assert_eq!(from_yaml, from_json);
-    }
-
-    #[test]
-    fn rejects_multi_char_blank() {
-        let yaml = "state: \"1\"\ntape: \"a\"\nblank: \"__\"\n";
-        let err = parse_init_str(yaml, InitFormat::Yaml).unwrap_err();
-        let TmError::Init(msg) = err else {
-            panic!("expected init error");
-        };
-        assert!(msg.contains("expected one character"), "{msg}");
     }
 
     #[test]

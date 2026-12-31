@@ -11,7 +11,6 @@ use crate::types::{Direction, StateId, Sym};
 #[derive(Clone, Debug)]
 pub struct Tape {
     cells: HashMap<i32, Sym>,
-    pub blank: Sym,
     repeat_left: Option<Vec<Sym>>,
     repeat_right: Option<Vec<Sym>>,
     left_finite_start: i32,
@@ -19,10 +18,9 @@ pub struct Tape {
 }
 
 impl Tape {
-    pub fn new(blank: Sym) -> Self {
+    pub fn new() -> Self {
         Self {
             cells: HashMap::new(),
-            blank,
             repeat_left: None,
             repeat_right: None,
             left_finite_start: 0,
@@ -49,11 +47,11 @@ impl Tape {
             }
         }
 
-        self.blank
+        Sym::blank()
     }
 
     pub fn write(&mut self, index: i32, sym: Sym) {
-        if sym == self.blank {
+        if sym.is_blank() {
             self.cells.remove(&index);
         } else {
             self.cells.insert(index, sym);
@@ -69,8 +67,8 @@ impl Tape {
     }
 
     /// Construct a tape from a parsed init layout (used by tests and property generators).
-    pub fn from_layout(blank: Sym, layout: &TapeLayout) -> std::result::Result<Self, String> {
-        let mut tape = Self::new(blank);
+    pub fn from_layout(layout: &TapeLayout) -> std::result::Result<Self, String> {
+        let mut tape = Self::new();
         apply_tape_init(&mut tape, layout)?;
         Ok(tape)
     }
@@ -85,7 +83,7 @@ fn parse_tape_chars(s: &str, context: &str) -> std::result::Result<Vec<Sym>, Str
 fn write_segment(tape: &mut Tape, start: i32, chars: &str) -> std::result::Result<(), String> {
     for (offset, ch) in chars.chars().enumerate() {
         let sym = Sym::new(ch).map_err(|e| format!("tape: {e}"))?;
-        if sym != tape.blank {
+        if !sym.is_blank() {
             tape.write(start + offset as i32, sym);
         }
     }
@@ -178,7 +176,7 @@ pub struct TapeCell {
 
 impl Machine {
     pub fn from_table_and_init(table: TransitionTable, config: &InitConfig) -> Result<Self> {
-        let blank = Sym::parse_one(&config.blank, "blank").map_err(TmError::Init)?;
+        let blank = Sym::blank();
 
         let state_label = config.state.label();
         let state = table.state_id(&state_label).ok_or_else(|| {
@@ -197,7 +195,7 @@ impl Machine {
             }
         }
 
-        let mut tape = Tape::new(blank);
+        let mut tape = Tape::new();
         apply_tape_init(&mut tape, &config.tape.layout).map_err(TmError::Init)?;
 
         Ok(Self {

@@ -45,6 +45,10 @@ fn sym_char_no_markers() -> impl Strategy<Value = char> {
     })
 }
 
+pub fn arb_control_char() -> impl Strategy<Value = char> {
+    any::<char>().prop_filter("control", |c| c.is_control())
+}
+
 /// String of tape symbols with no head-marker characters.
 pub fn arb_segment_string() -> impl Strategy<Value = String> {
     prop::collection::vec(sym_char_no_markers(), 0..=MAX_SEGMENT_LEN)
@@ -139,11 +143,8 @@ prop_compose! {
 }
 
 prop_compose! {
-    pub fn arb_tape()(
-        blank in arb_sym(),
-        layout in arb_tape_layout(),
-    ) -> Tape {
-        Tape::from_layout(blank, &layout).expect("generated layout must apply")
+    pub fn arb_tape()(layout in arb_tape_layout()) -> Tape {
+        Tape::from_layout(&layout).expect("generated layout must apply")
     }
 }
 
@@ -151,13 +152,16 @@ prop_compose! {
     pub fn arb_init_config()(
         state in arb_init_state(),
         tape in arb_tape_init(),
-        blank in arb_sym(),
     ) -> InitConfig {
-        InitConfig {
-            state,
-            tape,
-            blank: blank.as_char().to_string(),
-        }
+        InitConfig { state, tape }
+    }
+}
+
+fn sym_csv_cell(sym: Sym) -> String {
+    if sym.is_blank() {
+        "_".to_string()
+    } else {
+        sym.as_char().to_string()
     }
 }
 
@@ -176,13 +180,13 @@ fn build_rules_csv(
 
     let mut i = 0;
     for read in reads {
-        out.push(read.as_char());
+        out.push_str(&sym_csv_cell(*read));
         for _ in states {
             out.push(',');
             if let Some((write, dir, next)) = &cells[i] {
                 out.push_str(&format!(
                     "{}{}{}{}{}",
-                    write.as_char(),
+                    sym_csv_cell(*write),
                     TRANSITION_CELL_SEPARATOR,
                     dir,
                     TRANSITION_CELL_SEPARATOR,
@@ -240,16 +244,16 @@ mod tests {
 
     proptest! {
         #[test]
-        fn tape_write_then_read_roundtrip(index in -30i32..30, sym in arb_sym(), blank in arb_sym()) {
-            let mut tape = Tape::new(blank);
+        fn tape_write_then_read_roundtrip(index in -30i32..30, sym in arb_sym()) {
+            let mut tape = Tape::new();
             tape.write(index, sym);
 
             prop_assert_eq!(tape.read(index), sym);
         }
 
         #[test]
-        fn tape_from_layout_succeeds(blank in arb_sym(), layout in arb_tape_layout()) {
-            prop_assert!(Tape::from_layout(blank, &layout).is_ok());
+        fn tape_from_layout_succeeds(layout in arb_tape_layout()) {
+            prop_assert!(Tape::from_layout(&layout).is_ok());
         }
 
         #[test]
@@ -270,8 +274,7 @@ mod tests {
 
         #[test]
         fn render_from_len_matches_span(start in -5i32..5, len in 0usize..12) {
-            let blank = Sym::new('_').unwrap();
-            let tape = Tape::from_layout(blank, &TapeLayout::Linear("abc".into())).unwrap();
+            let tape = Tape::from_layout(&TapeLayout::Linear("abc".into())).unwrap();
             let end = start.saturating_add(len as i32);
 
             if end < start {
@@ -297,7 +300,6 @@ mod tests {
         #[test]
         fn machine_runs_bounded_steps_without_panic(
             csv in arb_rules_csv(),
-            blank in arb_sym(),
             max_steps in 1u64..=40,
         ) {
             let table = parse_rules_csv(&csv).expect("csv");
@@ -308,7 +310,6 @@ mod tests {
             let init_json = serde_json::json!({
                 "state": state_label,
                 "tape": "",
-                "blank": blank.as_char().to_string(),
             })
             .to_string();
 
@@ -327,12 +328,12 @@ mod tests {
         }
 
         #[test]
-        fn write_blank_then_read_is_blank(index in -20i32..20, sym in arb_sym(), blank in arb_sym()) {
-            let mut tape = Tape::new(blank);
+        fn write_blank_then_read_is_blank(index in -20i32..20, sym in arb_sym()) {
+            let mut tape = Tape::new();
             tape.write(index, sym);
-            tape.write(index, blank);
+            tape.write(index, Sym::blank());
 
-            prop_assert_eq!(tape.read(index), blank);
+            prop_assert_eq!(tape.read(index), Sym::blank());
         }
     }
 }

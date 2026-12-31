@@ -4,14 +4,25 @@ use serde::{Deserialize, Serialize};
 
 pub type StateId = u32;
 
-/// Tape symbol: single Unicode scalar.
+/// Implicit tape cell symbol (U+0000). Not valid in init tape strings or arbitrary `Sym::new` input.
+pub const DEFAULT_BLANK_SYMBOL: char = '\0';
+
+/// Tape symbol: single Unicode scalar, or [`DEFAULT_BLANK_SYMBOL`] for empty cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Sym(char);
 
 impl Sym {
+    pub fn blank() -> Self {
+        Self(DEFAULT_BLANK_SYMBOL)
+    }
+
+    pub fn is_blank(self) -> bool {
+        self.0 == DEFAULT_BLANK_SYMBOL
+    }
+
     pub fn new(c: char) -> Result<Self, String> {
-        if c.is_control() {
+        if c == DEFAULT_BLANK_SYMBOL || c.is_control() {
             return Err(format!("invalid control symbol U+{:04X}", c as u32));
         }
         Ok(Self(c))
@@ -19,6 +30,14 @@ impl Sym {
 
     pub fn as_char(self) -> char {
         self.0
+    }
+
+    /// Rules CSV read/write cells: `_` denotes the blank symbol.
+    pub fn parse_for_table(s: &str, context: &str) -> Result<Self, String> {
+        if s == "_" {
+            return Ok(Self::blank());
+        }
+        Self::parse_one(s, context)
     }
 
     pub fn parse_one(s: &str, context: &str) -> Result<Self, String> {
@@ -37,6 +56,9 @@ impl Sym {
 
 impl fmt::Display for Sym {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.is_blank() {
+            return Ok(());
+        }
         self.0.fmt(f)
     }
 }
@@ -91,7 +113,7 @@ mod tests {
 
     use proptest::prelude::*;
 
-    use crate::proptest_gen::{arb_direction, arb_sym};
+    use crate::proptest_gen::{arb_control_char, arb_direction, arb_sym};
 
     proptest! {
         #[test]
@@ -106,6 +128,7 @@ mod tests {
                 Direction::R => 1,
             });
         }
+
         #[test]
         fn parse_one_roundtrips_valid_sym(sym in arb_sym()) {
             let s = sym.as_char().to_string();
@@ -120,7 +143,7 @@ mod tests {
         }
 
         #[test]
-        fn new_rejects_generated_control_chars(c in any::<char>().prop_filter("control", |c| c.is_control())) {
+        fn new_rejects_generated_control_chars(c in arb_control_char()) {
             prop_assert!(Sym::new(c).is_err());
             prop_assert!(Sym::parse_one(&c.to_string(), "test").is_err());
         }

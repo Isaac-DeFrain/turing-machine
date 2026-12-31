@@ -126,8 +126,8 @@ pub fn parse_rules_csv(csv_text: &str) -> Result<TransitionTable> {
             continue;
         }
 
-        let read_sym =
-            Sym::parse_one(record.get(0).unwrap_or(""), "read column").map_err(TmError::Table)?;
+        let read_sym = Sym::parse_for_table(record.get(0).unwrap_or(""), "read column")
+            .map_err(TmError::Table)?;
 
         if !alphabet_set.insert(read_sym) {
             return Err(TmError::Table(format!(
@@ -186,7 +186,7 @@ fn parse_cell(
         )));
     }
 
-    let write = Sym::parse_one(parts[0], "write symbol").map_err(TmError::Table)?;
+    let write = Sym::parse_for_table(parts[0], "write symbol").map_err(TmError::Table)?;
     let dir = Direction::parse(parts[1]).map_err(TmError::Table)?;
     let next_label = parts[2].trim();
     let next = state_map.intern(next_label)?;

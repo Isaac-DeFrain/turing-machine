@@ -1,3 +1,4 @@
+import { DOT_BLANK_SYMBOL } from "../constants";
 import { formatTapeSymbol } from "../tm/symbolDisplay";
 import type { HistoryEntry, Snapshot } from "../tm/types";
 
@@ -42,7 +43,7 @@ export function SimulationMeta({
       <MetaItem label="Head index" value={snapshot.head} />
       <MetaItem
         label="Head reads"
-        value={formatTapeSymbol(headSymbol) || "(blank)"}
+        value={formatTapeSymbol(headSymbol) || DOT_BLANK_SYMBOL}
       />
     </dl>
   );

@@ -1,6 +1,15 @@
 import { useEffect, useRef } from "react";
 
-import { diagramEdgeId, diagramStateId } from "../tm/diagramIds";
+import { formatTapeSymbol } from "../tm/symbolDisplay";
+import {
+  DIAGRAM_HEAD_ID,
+  diagramEdgeId,
+  diagramStateId,
+} from "../tm/diagramIds";
+import {
+  positionDiagramHeadTopCenter,
+  queryDiagramById,
+} from "../tm/diagramDom";
 
 export interface DiagramLastEdge {
   from: string;
@@ -11,8 +20,18 @@ interface StateDiagramProps {
   svg: string | null;
   state: string;
   initialState: string;
+  headSymbol: string;
   lastEdge: DiagramLastEdge | null;
   error: string | null;
+}
+
+function setDiagramHeadLabel(root: HTMLElement, headSymbol: string): void {
+  const label = formatTapeSymbol(headSymbol);
+  const headGroup = queryDiagramById(root, DIAGRAM_HEAD_ID);
+  const text = headGroup?.querySelector("text");
+  if (text) {
+    text.textContent = label.length > 0 ? label : "\u00a0";
+  }
 }
 
 function clearHighlightClasses(root: HTMLElement): void {
@@ -23,10 +42,37 @@ function clearHighlightClasses(root: HTMLElement): void {
   }
 }
 
+function applyDiagramHighlights(
+  root: HTMLElement,
+  state: string,
+  initialState: string,
+  lastEdge: DiagramLastEdge | null,
+  headSymbol: string,
+): void {
+  clearHighlightClasses(root);
+
+  queryDiagramById(root, diagramStateId(initialState))?.classList.add(
+    "is-initial",
+  );
+
+  queryDiagramById(root, diagramStateId(state))?.classList.add("is-current");
+
+  if (lastEdge) {
+    queryDiagramById(
+      root,
+      diagramEdgeId(lastEdge.from, lastEdge.read),
+    )?.classList.add("is-last-edge");
+  }
+
+  setDiagramHeadLabel(root, headSymbol);
+  positionDiagramHeadTopCenter(root);
+}
+
 export function StateDiagram({
   svg,
   state,
   initialState,
+  headSymbol,
   lastEdge,
   error,
 }: StateDiagramProps) {
@@ -44,25 +90,16 @@ export function StateDiagram({
     }
 
     root.innerHTML = svg;
-    clearHighlightClasses(root);
+  }, [svg]);
 
-    const initialNode = root.querySelector<SVGElement>(
-      `#${CSS.escape(diagramStateId(initialState))}`,
-    );
-    initialNode?.classList.add("is-initial");
-
-    const stateNode = root.querySelector<SVGElement>(
-      `#${CSS.escape(diagramStateId(state))}`,
-    );
-    stateNode?.classList.add("is-current");
-
-    if (lastEdge) {
-      const edge = root.querySelector<SVGElement>(
-        `#${CSS.escape(diagramEdgeId(lastEdge.from, lastEdge.read))}`,
-      );
-      edge?.classList.add("is-last-edge");
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root || !svg) {
+      return;
     }
-  }, [svg, state, initialState, lastEdge]);
+
+    applyDiagramHighlights(root, state, initialState, lastEdge, headSymbol);
+  }, [svg, state, initialState, lastEdge, headSymbol]);
 
   if (error) {
     return (

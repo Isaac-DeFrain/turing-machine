@@ -15,85 +15,190 @@ export function parseTmRequirements(manifest: string): TmRequirements {
   return JSON.parse(parseTmRequirementsWasm(manifest)) as TmRequirements;
 }
 
+export function filePathFromFile(file: File): string {
+  if (file.webkitRelativePath.length > 0) {
+    return file.webkitRelativePath;
+  }
+
+  return file.name;
+}
+
+export function manifestBaseDir(manifestPath: string): string {
+  const normalized = manifestPath.replace(/\\/g, "/");
+  const slash = normalized.lastIndexOf("/");
+  if (slash < 0) {
+    return ".";
+  }
+
+  const base = normalized.slice(0, slash);
+  return base.length > 0 ? base : ".";
+}
+
+export function resolveRelativePath(baseDir: string, rel: string): string {
+  const norm = (path: string) => path.replace(/\\/g, "/");
+  const relNorm = norm(rel);
+  if (relNorm.startsWith("/")) {
+    return relNorm;
+  }
+
+  const baseParts =
+    baseDir === "."
+      ? []
+      : norm(baseDir)
+          .split("/")
+          .filter((part) => part.length > 0);
+  const relParts = relNorm.split("/").filter((part) => part.length > 0);
+  const out = [...baseParts];
+
+  for (const part of relParts) {
+    if (part === ".") {
+      continue;
+    }
+
+    if (part === "..") {
+      out.pop();
+    } else {
+      out.push(part);
+    }
+  }
+
+  return out.length > 0 ? out.join("/") : ".";
+}
+
 export async function mergeUploadedFiles(
   existing: Record<string, string>,
   fileList: FileList,
 ): Promise<Record<string, string>> {
-  const next = { ...existing };
+  let next = { ...existing };
   for (const file of Array.from(fileList)) {
-    const text = await file.text();
-    next[file.name] = text;
-
-    if (file.webkitRelativePath.length > 0) {
-      next[file.webkitRelativePath] = text;
-    }
+    next = mergeFileIntoMap(next, filePathFromFile(file), await file.text());
   }
 
   return next;
 }
 
-function hasVirtualFile(files: Record<string, string>, rel: string): boolean {
-  if (files[rel]) {
-    return true;
-  }
-
-  const base = rel.split(/[/\\]/).pop();
-  if (base && files[base]) {
-    return true;
-  }
-
-  return Object.keys(files).some(
-    (key) => key.endsWith(`/${rel}`) || key.endsWith(`\\${rel}`),
-  );
+export function mergeFileIntoMap(
+  files: Record<string, string>,
+  path: string,
+  text: string,
+): Record<string, string> {
+  const next = { ...files };
+  registerVirtualFile(next, path, text);
+  return next;
 }
 
-export function tmBundleReady(
-  manifest: string,
+function registerVirtualFile(
   files: Record<string, string>,
+  path: string,
+  text: string,
+): void {
+  const norm = path.replace(/\\/g, "/");
+  files[norm] = text;
+  const base = norm.split("/").pop();
+  if (base && base !== norm) {
+    files[base] = text;
+  }
+}
+
+function hasVirtualFile(
+  files: Record<string, string>,
+  rel: string,
+  manifestPath: string,
 ): boolean {
-  if (manifest.trim().length === 0) {
-    return false;
+  const base = manifestBaseDir(manifestPath);
+  const candidates = new Set([
+    rel,
+    rel.replace(/\\/g, "/"),
+    resolveRelativePath(base, rel),
+  ]);
+  const baseName = rel.split(/[/\\]/).pop();
+  if (baseName) {
+    candidates.add(baseName);
   }
 
-  let requirements: TmRequirements;
-  try {
-    requirements = parseTmRequirements(manifest);
-  } catch {
-    return false;
+  for (const key of Object.keys(files)) {
+    const keyNorm = key.replace(/\\/g, "/");
+    for (const candidate of candidates) {
+      if (keyNorm === candidate || keyNorm.endsWith(`/${candidate}`)) {
+        return true;
+      }
+    }
   }
 
-  if (!hasVirtualFile(files, requirements.rules)) {
-    return false;
-  }
-
-  if (!requirements.init.inline) {
-    return hasVirtualFile(files, requirements.init.path);
-  }
-
-  return true;
+  return false;
 }
 
 export function pairBundleReady(rules: string, init: string): boolean {
   return rules.trim().length > 0 && init.trim().length > 0;
 }
 
+export function manifestChosen(manifest: string): boolean {
+  return manifest.trim().length > 0;
+}
+
+/** Rules/init picked in the pair section can satisfy manifest paths relative to the `.tm` file. */
+export function augmentTmFiles(
+  manifest: string,
+  manifestPath: string,
+  files: Record<string, string>,
+  rules: string,
+  init: string,
+): Record<string, string> {
+  if (!manifestChosen(manifest)) {
+    return files;
+  }
+
+  let requirements: TmRequirements;
+  try {
+    requirements = parseTmRequirements(manifest);
+  } catch {
+    return files;
+  }
+
+  const next = { ...files };
+  const base = manifestBaseDir(manifestPath);
+
+  if (
+    rules.trim().length > 0 &&
+    !hasVirtualFile(next, requirements.rules, manifestPath)
+  ) {
+    registerVirtualFile(
+      next,
+      resolveRelativePath(base, requirements.rules),
+      rules,
+    );
+  }
+
+  if (!requirements.init.inline) {
+    const initPath = requirements.init.path;
+    if (
+      init.trim().length > 0 &&
+      !hasVirtualFile(next, initPath, manifestPath)
+    ) {
+      registerVirtualFile(next, resolveRelativePath(base, initPath), init);
+    }
+  }
+
+  return next;
+}
+
 export function canLoadMachine(
   rules: string,
   init: string,
   manifest: string,
-  files: Record<string, string>,
+  _files: Record<string, string>,
 ): boolean {
-  return pairBundleReady(rules, init) || tmBundleReady(manifest, files);
+  return pairBundleReady(rules, init) || manifestChosen(manifest);
 }
 
-/** Prefer `.tm` when that bundle is complete; otherwise rules + init. */
+/** Use manifest when present; otherwise rules + init. */
 export function resolveLoadMode(
   rules: string,
   init: string,
   manifest: string,
-  files: Record<string, string>,
+  _files: Record<string, string>,
 ): LoadMode | null {
-  if (tmBundleReady(manifest, files)) {
+  if (manifestChosen(manifest)) {
     return "tm";
   }
 

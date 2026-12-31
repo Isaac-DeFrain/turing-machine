@@ -16,7 +16,12 @@ import {
   parseSymbolStateTable,
 } from "./tm/format";
 import { bundledExampleById } from "./tm/bundledExamples";
-import { canLoadMachine, resolveLoadMode } from "./tm/tmLoad";
+import {
+  augmentTmFiles,
+  canLoadMachine,
+  mergeFileIntoMap,
+  resolveLoadMode,
+} from "./tm/tmLoad";
 import type { InitFormat, Snapshot, SymbolStateTable } from "./tm/types";
 
 export function App() {
@@ -28,6 +33,7 @@ export function App() {
   const [initText, setInitText] = useState("");
   const [initFormat, setInitFormat] = useState<InitFormat>("yaml");
   const [tmManifest, setTmManifest] = useState("");
+  const [tmManifestPath, setTmManifestPath] = useState("");
   const [tmFiles, setTmFiles] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -36,6 +42,7 @@ export function App() {
   const [headSymbol, setHeadSymbol] = useState("");
   const [renderTick, setRenderTick] = useState(0);
   const [diagramDot, setDiagramDot] = useState<string | null>(null);
+  const [diagramInitialState, setDiagramInitialState] = useState("");
 
   const refreshFromMachine = useCallback((machine: WasmMachine) => {
     const snap = parseSnapshot(machine.snapshot());
@@ -58,6 +65,7 @@ export function App() {
       clear();
       loadSymbolStateTable(machine);
       loadDiagramDot(machine);
+      setDiagramInitialState(parseSnapshot(machine.snapshot()).state);
       refreshFromMachine(machine);
     },
     [clear, loadSymbolStateTable, loadDiagramDot, refreshFromMachine],
@@ -69,23 +77,44 @@ export function App() {
       machineRef.current?.free();
       const mode = resolveLoadMode(rulesText, initText, tmManifest, tmFiles);
       if (!mode) {
-        setError("Provide rules and init, or a complete .tm bundle.");
+        setError("Choose a manifest (.tm), or both rules and init files.");
         return;
       }
 
       const machine =
         mode === "pair"
           ? new WasmMachine(rulesText, initText, initFormat)
-          : WasmMachine.fromTm(tmManifest, JSON.stringify(tmFiles));
+          : WasmMachine.fromTm(
+              tmManifest,
+              tmManifestPath,
+              JSON.stringify(
+                augmentTmFiles(
+                  tmManifest,
+                  tmManifestPath,
+                  tmFiles,
+                  rulesText,
+                  initText,
+                ),
+              ),
+            );
       bindMachine(machine);
     } catch (err) {
       machineRef.current = null;
       setSnapshot(null);
       setSymbolStateTable(null);
       setDiagramDot(null);
+      setDiagramInitialState("");
       setError(formatWasmError(err));
     }
-  }, [rulesText, initText, initFormat, tmManifest, tmFiles, bindMachine]);
+  }, [
+    rulesText,
+    initText,
+    initFormat,
+    tmManifest,
+    tmManifestPath,
+    tmFiles,
+    bindMachine,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -106,6 +135,7 @@ export function App() {
       setInitText(example.init);
       setInitFormat(example.initFormat);
       setTmManifest("");
+      setTmManifestPath("");
       setTmFiles({});
       setError(null);
 
@@ -122,6 +152,7 @@ export function App() {
         setSnapshot(null);
         setSymbolStateTable(null);
         setDiagramDot(null);
+        setDiagramInitialState("");
         setError(formatWasmError(err));
       }
     },
@@ -245,22 +276,27 @@ export function App() {
         error={error}
         canInitialize={canInitialize}
         exampleEnabled={wasmReady && !bootError}
-        onRulesFile={(text) => {
+        onRulesFile={(text, path) => {
           setRulesText(text);
+          setTmFiles((prev) => mergeFileIntoMap(prev, path, text));
           setError(null);
         }}
-        onInitFile={(text, format) => {
+        onInitFile={(text, format, path) => {
           setInitText(text);
           setInitFormat(format);
+          setTmFiles((prev) => mergeFileIntoMap(prev, path, text));
           setError(null);
         }}
         onInitFileError={setError}
-        onTmManifestFile={(text) => {
+        onTmManifestFile={(text, path) => {
+          setRulesText("");
+          setInitText("");
           setTmManifest(text);
+          setTmManifestPath(path);
           setError(null);
         }}
         onTmCompanionFiles={(files) => {
-          setTmFiles((prev) => ({ ...prev, ...files }));
+          setTmFiles(files);
           setError(null);
         }}
         onLoadExample={loadExampleAndInit}
@@ -274,6 +310,7 @@ export function App() {
           historyEntries={entries}
           historyCurrent={current}
           diagramDot={diagramDot}
+          diagramInitialState={diagramInitialState}
           canRewind={entries.length > 0}
           renderWindow={renderWindow}
           onStep={handleStep}

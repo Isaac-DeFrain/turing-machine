@@ -1,5 +1,5 @@
-import { ManifestInitializer } from "./ManifestInitializer";
-import { LoadPanelInitialize } from "./LoadPanelInitialize";
+import { ManifestLoader } from "./ManifestLoader";
+import { ExampleLoader } from "./ExampleLoader";
 import { Panel } from "./Panel";
 
 interface LoadPanelProps {
@@ -8,12 +8,12 @@ interface LoadPanelProps {
   error: string | null;
   canInitialize: boolean;
   exampleEnabled: boolean;
-  onRulesFile: (text: string) => void;
-  onInitFile: (text: string, format: "yaml" | "json") => void;
+  onRulesFile: (text: string, path: string) => void;
+  onInitFile: (text: string, format: "yaml" | "json", path: string) => void;
   onInitFileError: (message: string) => void;
-  onTmManifestFile: (text: string) => void;
+  onTmManifestFile: (text: string, path: string) => void;
   onTmCompanionFiles: (files: Record<string, string>) => void;
-  onLoadExample: () => void;
+  onLoadExample: (exampleId: string) => void;
   onInitialize: () => void;
 }
 
@@ -27,6 +27,7 @@ export function LoadPanel({
   onInitFile,
   onInitFileError,
   onTmManifestFile,
+  onTmCompanionFiles,
   onLoadExample,
   onInitialize,
 }: LoadPanelProps) {
@@ -47,19 +48,20 @@ export function LoadPanel({
         </p>
       )}
 
-      <ManifestInitializer
+      <ManifestLoader
         wasmReady={wasmReady}
+        canInitialize={canInitialize}
         onRulesFile={onRulesFile}
         onInitFile={onInitFile}
         onInitFileError={onInitFileError}
         onTmManifestFile={onTmManifestFile}
+        onTmCompanionFiles={onTmCompanionFiles}
+        onInitialize={onInitialize}
       />
 
-      <LoadPanelInitialize
-        canInitialize={canInitialize}
+      <ExampleLoader
         exampleEnabled={exampleEnabled}
         onLoadExample={onLoadExample}
-        onInitialize={onInitialize}
       />
     </Panel>
   );

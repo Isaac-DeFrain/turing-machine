@@ -14,8 +14,8 @@
   --color-error: var(--color-red-700);
   --color-diagram-initial-fill: #dcfce7;
   --color-diagram-initial-stroke: #16a34a;
-  --color-diagram-current-fill: #000000;
-  --color-diagram-current: var(--color-cyan-100);
+  --color-diagram-current-fill: var(--color-cyan-100);
+  --color-diagram-current: var(--color-cyan-600);
   --color-diagram-edge: var(--color-orange-600);
 }
 
@@ -70,6 +70,10 @@
   fill: var(--color-diagram-current-fill);
   stroke: var(--color-diagram-current);
   stroke-width: 2.5;
+}
+
+.tm-diagram g.node text {
+  fill: #000000;
 }
 
 .tm-diagram .is-initial.is-current ellipse {

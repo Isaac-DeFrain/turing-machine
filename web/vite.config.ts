@@ -5,6 +5,11 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // @hpcc-js/wasm-graphviz ships Graphviz as one ~830 kB prebuilt bundle with
+    // embedded WASM; it is lazy-loaded and cannot be split further.
+    chunkSizeWarningLimit: 850,
+  },
   server: {
     fs: {
       allow: [".."],

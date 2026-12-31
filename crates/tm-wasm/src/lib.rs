@@ -17,7 +17,7 @@ pub fn wasm_start() {
 }
 
 enum LoadSource {
-    Pair {
+    InitRules {
         rules_csv: String,
         init_str: String,
         init_format: InitFormat,
@@ -59,7 +59,7 @@ fn machine_from_tm(
 
 fn rebuild_machine(source: &LoadSource) -> std::result::Result<Machine, JsValue> {
     match source {
-        LoadSource::Pair {
+        LoadSource::InitRules {
             rules_csv,
             init_str,
             init_format,
@@ -112,7 +112,7 @@ impl WasmMachine {
         let machine = machine_from_strings(rules_csv, init_str, format).map_err(js_err)?;
         Ok(Self {
             machine,
-            source: LoadSource::Pair {
+            source: LoadSource::InitRules {
                 rules_csv: rules_csv.to_string(),
                 init_str: init_str.to_string(),
                 init_format: format,
@@ -195,6 +195,7 @@ pub fn parse_tm_requirements(manifest: &str) -> std::result::Result<String, JsVa
         TmInitRef::Inline(_) => serde_json::json!({ "inline": true }),
         TmInitRef::Path(path) => serde_json::json!({ "inline": false, "path": path }),
     };
+
     let out = serde_json::json!({ "rules": tm.rules, "init": init });
     serde_json::to_string(&out).map_err(|e| js_err(TmError::Init(e.to_string())))
 }

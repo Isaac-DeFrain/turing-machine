@@ -215,6 +215,7 @@ mod tests {
         let table = parse_rules_csv(csv).expect("parse");
         let idle = table.state_id("idle").unwrap();
         let mark = table.state_id("mark").unwrap();
+
         assert!(table
             .transition(idle, Sym::parse_one("a", "a").unwrap())
             .is_some());
@@ -228,6 +229,7 @@ mod tests {
     fn ignores_head_column_header_name() {
         let csv = "symbol,1,2\na,b|R|2,b|L|2\n";
         let table = parse_rules_csv(csv).expect("parse");
+
         assert_eq!(table.alphabet.len(), 1);
         assert!(table
             .transition(1, Sym::parse_one("a", "a").unwrap())
@@ -273,6 +275,7 @@ mod tests {
         const RULES: &str = "head,a,b,c\n0,1|R|b,1|R|c,1|R|a\n1,0|L|b,0|L|c,0|R|a\n";
         let table = parse_rules_csv(RULES).expect("parse");
         let grid = table.symbol_state_table();
+
         assert_eq!(grid.states, ["a", "b", "c"]);
         assert_eq!(grid.rows.len(), 2);
         assert_eq!(grid.rows[0].read, '0');

@@ -7,3 +7,12 @@ export function formatTapeSymbol(symbol: string): string {
 
   return symbol;
 }
+
+export function tapeSymbolsEqual(a: string, b: string): boolean {
+  const norm = (symbol: string): string =>
+    symbol.length === 0 || symbol === DEFAULT_BLANK_SYMBOL
+      ? DEFAULT_BLANK_SYMBOL
+      : symbol;
+
+  return norm(a) === norm(b);
+}

@@ -10,6 +10,8 @@ mod tape_init;
 mod tm_file;
 mod types;
 
+pub const DOT_BLANK_SYMBOL: &str = "_";
+
 #[cfg(test)]
 pub mod proptest_gen;
 

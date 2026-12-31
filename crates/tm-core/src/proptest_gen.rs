@@ -3,13 +3,16 @@
 use proptest::prelude::*;
 use proptest::strategy::Strategy;
 
-use crate::csv::{parse_rules_csv, TRANSITION_CELL_SEPARATOR};
 use crate::init::{InitConfig, InitState};
 use crate::machine::{Machine, Tape};
 use crate::tape_init::{
     TapeInit, TapeLayout, HEAD_SYMBOL, LEFT_REPEAT_REGION, RIGHT_REPEAT_REGION,
 };
 use crate::types::{Direction, Sym};
+use crate::{
+    csv::{parse_rules_csv, TRANSITION_CELL_SEPARATOR},
+    DOT_BLANK_SYMBOL,
+};
 
 /// Max length of generated finite tape segments and repeat patterns.
 pub const MAX_SEGMENT_LEN: usize = 8;
@@ -37,7 +40,7 @@ pub fn arb_csv_sym() -> impl Strategy<Value = Sym> {
 fn sym_char_no_markers() -> impl Strategy<Value = char> {
     arb_sym().prop_filter_map("symbol is not a head marker", |s| {
         let c = s.as_char();
-        if c == HEAD_SYMBOL || c == LEFT_REPEAT_REGION || c == RIGHT_REPEAT_REGION {
+        if [HEAD_SYMBOL, LEFT_REPEAT_REGION, RIGHT_REPEAT_REGION].contains(&c) {
             None
         } else {
             Some(c)
@@ -159,7 +162,7 @@ prop_compose! {
 
 fn sym_csv_cell(sym: Sym) -> String {
     if sym.is_blank() {
-        "_".to_string()
+        DOT_BLANK_SYMBOL.to_string()
     } else {
         sym.as_char().to_string()
     }

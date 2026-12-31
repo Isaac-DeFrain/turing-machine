@@ -74,6 +74,12 @@ impl Tape {
     }
 }
 
+impl Default for Tape {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 fn parse_tape_chars(s: &str, context: &str) -> std::result::Result<Vec<Sym>, String> {
     s.chars()
         .map(|ch| Sym::new(ch).map_err(|e| format!("{context}: {e}")))
@@ -87,7 +93,6 @@ fn write_segment(tape: &mut Tape, start: i32, chars: &str) -> std::result::Resul
             tape.write(start + offset as i32, sym);
         }
     }
-
     Ok(())
 }
 
@@ -137,6 +142,7 @@ pub struct Machine {
     pub tape: Tape,
     pub head: i32,
     pub state: StateId,
+    pub initial_state: StateId,
     pub step_count: u64,
 }
 
@@ -176,10 +182,8 @@ pub struct TapeCell {
 
 impl Machine {
     pub fn from_table_and_init(table: TransitionTable, config: &InitConfig) -> Result<Self> {
-        let blank = Sym::blank();
-
-        let state_label = config.state.label();
-        let state = table.state_id(&state_label).ok_or_else(|| {
+        let label = config.state.label();
+        let state = table.state_id(&label).ok_or_else(|| {
             TmError::Init(format!(
                 "initial state {:?} is not defined in the rules table",
                 config.state
@@ -188,7 +192,7 @@ impl Machine {
 
         for ch in config.tape.collect_symbol_chars() {
             let sym = Sym::new(ch).map_err(TmError::Init)?;
-            if !table.alphabet_contains(sym) && sym != blank {
+            if !table.alphabet_blank_contains(sym) {
                 return Err(TmError::Init(format!(
                     "tape symbol {ch:?} is not in the rules alphabet"
                 )));
@@ -203,6 +207,7 @@ impl Machine {
             tape,
             head: 0,
             state,
+            initial_state: state,
             step_count: 0,
         })
     }
@@ -274,7 +279,6 @@ impl Machine {
         self.head = *head_before;
         self.state = *prev_state;
         self.step_count -= 1;
-
         Ok(())
     }
 
@@ -314,12 +318,12 @@ impl Machine {
 
     pub fn write_dot(&self, w: impl std::io::Write) -> Result<()> {
         let head = self.tape.read(self.head);
-        crate::dot::write_dot(&self.table, Some(self.state), Some(head), w)
+        crate::dot::write_dot(&self.table, Some(self.initial_state), Some(head), w)
     }
 
     pub fn write_dot_with_ids(&self, w: impl std::io::Write) -> Result<()> {
         let head = self.tape.read(self.head);
-        crate::dot::write_dot_with_ids(&self.table, Some(self.state), Some(head), w)
+        crate::dot::write_dot_with_ids(&self.table, Some(self.initial_state), Some(head), w)
     }
 }
 

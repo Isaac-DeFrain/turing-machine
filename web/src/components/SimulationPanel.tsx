@@ -5,12 +5,14 @@ import { Button } from "./Button";
 import { HaltBanner } from "./HaltBanner";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { Panel } from "./Panel";
+import { SimulationMeta } from "./SimulationMeta";
 import { StateDiagram } from "./StateDiagram";
 import { StepHistory } from "./StepHistory";
 import { SymbolStateTableView } from "./SymbolStateTableView";
 import { Tape } from "./Tape";
 
 interface SimulationPanelProps {
+  error?: string | null;
   snapshot: Snapshot;
   symbolStateTable: SymbolStateTable;
   headSymbol: string;
@@ -26,28 +28,8 @@ interface SimulationPanelProps {
   onRewindTo: (entryCount: number) => void;
 }
 
-interface MetaItemProps {
-  label: string;
-  value: string | number;
-}
-
-function MetaItem({ label, value }: MetaItemProps) {
-  return (
-    <div className="text-center">
-      <dt className="text-xs tracking-wide text-muted uppercase">{label}</dt>
-      <dd className="mt-0.5 text-lg tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-function formatLastMove(current: HistoryEntry | null): string {
-  if (!current) {
-    return "—";
-  }
-  return current.step.direction;
-}
-
 export function SimulationPanel({
+  error,
   snapshot,
   symbolStateTable,
   headSymbol,
@@ -74,6 +56,11 @@ export function SimulationPanel({
 
   return (
     <Panel headingId="sim-heading" title="Simulation">
+      {error && (
+        <p className="mb-3 font-medium text-error" role="alert">
+          {error}
+        </p>
+      )}
       {snapshot.halted && <HaltBanner />}
 
       <div
@@ -92,24 +79,14 @@ export function SimulationPanel({
         </Button>
       </div>
 
-      <dl className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-3">
-        <MetaItem label="State" value={snapshot.state} />
-        <MetaItem label="Last move" value={formatLastMove(historyCurrent)} />
-        <MetaItem label="Step count" value={snapshot.step_count} />
-        <MetaItem label="Head index" value={snapshot.head} />
-      </dl>
+      <SimulationMeta
+        snapshot={snapshot}
+        headSymbol={headSymbol}
+        historyCurrent={historyCurrent}
+      />
 
       <CollapsibleSection title="Tape">
         <Tape head={snapshot.head} renderWindow={renderWindow} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Symbol state table" defaultOpen={false}>
-        <SymbolStateTableView
-          table={symbolStateTable}
-          state={snapshot.state}
-          headSymbol={headSymbol}
-          halted={snapshot.halted}
-        />
       </CollapsibleSection>
 
       <CollapsibleSection title="Transition diagram">
@@ -118,7 +95,17 @@ export function SimulationPanel({
           error={diagramError}
           state={snapshot.state}
           initialState={diagramInitialState}
+          headSymbol={headSymbol}
           lastEdge={lastDiagramEdge}
+        />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Symbol state table" defaultOpen={false}>
+        <SymbolStateTableView
+          table={symbolStateTable}
+          state={snapshot.state}
+          headSymbol={headSymbol}
+          halted={snapshot.halted}
         />
       </CollapsibleSection>
 

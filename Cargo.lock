@@ -732,7 +732,6 @@ name = "tm-core"
 version = "0.1.0"
 dependencies = [
  "csv",
- "log",
  "proptest",
  "serde",
  "serde_json",

@@ -1,0 +1,8 @@
+.git/
+/target/
+/web/dist/
+/web/node_modules/
+/web/pkg/
+/examples/**/*.svg
+/examples/**/*.dot
+/Cargo.lock

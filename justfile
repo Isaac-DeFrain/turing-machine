@@ -1,31 +1,44 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
 [private]
 default:
     @just --list
 
-# Build workspace crates (includes `tm` CLI).
+# Build rust crates.
 build:
     cargo build --workspace
 
-# Web TypeScript (`npm run check`) and Nix flake checks (all default systems).
+# Run `target/debug/tm` or `target/release/tm`.
+tm *ARGS:
+    ./scripts/exec-tm.sh debug {{ ARGS }}
+
+# TypeScript and nix flake checks.
 check:
-    cd web && npm run check
+    just web-check
     nix flake check --all-systems
 
-# Format check, Clippy (warnings denied), and shell script lint/format.
+# Format check, clippy, and shell script lint.
 lint:
-    cargo fmt --all -- --check
+    just fmt-check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo machete
     shellcheck scripts/*.sh
-    shfmt -d -i 2 -bn -ci scripts
 
 # Run all tests.
 test:
     cargo test --workspace
-    cd web && npm test
+    just web-test
+
+# Typecheck `web/` (no emit).
+web-check:
+    cd web && npx tsc -b
+
+# Vitest for `web/`.
+web-test:
+    cd web && npx vitest run
 
 # WASM bindings for the browser (`web/pkg/`).
-web:
+wasm:
     rustup target add wasm32-unknown-unknown
     wasm-pack build crates/tm-wasm --target web --out-dir ../../web/pkg
 
@@ -33,10 +46,60 @@ web:
 install:
     cd web && npm install
 
-# Build WASM pkg then run the Vite dev server (requires Node in the environment).
-web-dev: web install
-    cd web && npm run dev
+# Build WASM pkg then run the Vite dev server.
+web-dev: wasm install web-build
+    cd web && npx vite
+
+# Production static site in `web/dist/`.
+web-build: web-check
+    cd web && npx vite build
+
+# Preview production build from `web/dist/`.
+web-preview:
+    cd web && npx vite preview
+
+# Vitest in watch mode.
+web-test-watch:
+    cd web && npx vitest
+
+# Check Prettier (web, README, plan docs).
+web-fmt-check:
+    cd web && npx prettier --check .. --ignore-path ../.prettierignore
+
+# Verify formatters without writing (just, Rust, shell, Prettier).
+fmt-check:
+    just --unstable --fmt --check
+    cargo fmt --all -- --check
+    shfmt -d -i 2 -bn -ci scripts
+    just web-fmt-check
+
+# Apply formatters (just, Rust, shell, Prettier).
+fmt:
+    just --unstable --fmt
+    cargo fmt --all
+    shfmt -w -i 2 -bn -ci scripts
+    cd web && npx prettier --write .. --ignore-path ../.prettierignore
+
+# Everything CI should run.
+ci: lint check test
+
+# Rust tests with core/wasm debug logs.
+test-debug:
+    RUST_LOG=tm_core=debug,tm_wasm=debug cargo test --workspace -- --nocapture
+
+# Run the CLI against an example machine.
+run name="busy_beaver_3" *args:
+    RUST_LOG=tm_core=debug,tm_wasm=debug cargo run -p tm-cli -- run -f examples/{{ name }}/{{ name }}.tm {{ args }}
 
 # Graphviz DOT + SVG beside each machine under `examples/<name>/`.
 examples:
     ./scripts/generate-example-svgs.sh
+
+# Validate every bundled .tm manifest.
+validate-examples:
+    ./scripts/validate-example-manifests.sh
+
+# Remove build outputs.
+clean:
+    cargo clean
+    rm -rf web/pkg web/dist

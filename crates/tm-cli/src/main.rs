@@ -138,7 +138,6 @@ fn run() -> tm_core::Result<()> {
             trace,
         } => {
             let mut machine = inputs.load_machine()?;
-
             run_machine(&mut machine, max_steps, trace)?;
             Ok(())
         }

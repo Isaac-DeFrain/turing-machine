@@ -1,5 +1,7 @@
-import { ManifestLoader } from "./ManifestLoader";
+import type { ManifestBundleUpload } from "../tm/tmLoad";
+
 import { ExampleLoader } from "./ExampleLoader";
+import { ManifestLoader } from "./ManifestLoader";
 import { Panel } from "./Panel";
 
 interface LoadPanelProps {
@@ -8,13 +10,17 @@ interface LoadPanelProps {
   error: string | null;
   canInitialize: boolean;
   exampleEnabled: boolean;
+  loadTmBundle: (fileList: FileList) => Promise<ManifestBundleUpload>;
   onRulesFile: (text: string, path: string) => void;
   onInitFile: (text: string, format: "yaml" | "json", path: string) => void;
   onInitFileError: (message: string) => void;
-  onTmManifestFile: (text: string, path: string) => void;
-  onTmCompanionFiles: (files: Record<string, string>) => void;
+  onTmBundleLoaded: (
+    text: string,
+    path: string,
+    files: Record<string, string>,
+  ) => void;
   onLoadExample: (exampleId: string) => void;
-  onInitialize: () => void;
+  loadFromFiles: () => void;
 }
 
 export function LoadPanel({
@@ -23,13 +29,13 @@ export function LoadPanel({
   error,
   canInitialize,
   exampleEnabled,
+  loadTmBundle,
   onRulesFile,
   onInitFile,
   onInitFileError,
-  onTmManifestFile,
-  onTmCompanionFiles,
+  onTmBundleLoaded,
   onLoadExample,
-  onInitialize,
+  loadFromFiles,
 }: LoadPanelProps) {
   const statusText = bootError
     ? "Failed to load WASM."
@@ -51,12 +57,12 @@ export function LoadPanel({
       <ManifestLoader
         wasmReady={wasmReady}
         canInitialize={canInitialize}
+        loadTmBundle={loadTmBundle}
         onRulesFile={onRulesFile}
         onInitFile={onInitFile}
         onInitFileError={onInitFileError}
-        onTmManifestFile={onTmManifestFile}
-        onTmCompanionFiles={onTmCompanionFiles}
-        onInitialize={onInitialize}
+        onTmBundleLoaded={onTmBundleLoaded}
+        loadFromFiles={loadFromFiles}
       />
 
       <ExampleLoader

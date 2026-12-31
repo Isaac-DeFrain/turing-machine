@@ -1,6 +1,6 @@
 import type { SymbolStateTable } from "../tm/types";
 import { transitionCellNextState } from "../tm/format";
-import { formatTapeSymbol } from "../tm/symbolDisplay";
+import { formatTapeSymbol, tapeSymbolsEqual } from "../tm/symbolDisplay";
 
 interface SymbolStateTableViewProps {
   table: SymbolStateTable;
@@ -8,6 +8,12 @@ interface SymbolStateTableViewProps {
   headSymbol: string;
   halted: boolean;
 }
+
+const headerCellClass =
+  "border border-line bg-surface px-2 py-1.5 text-center text-xs font-semibold";
+const rowHeaderClass = `${headerCellClass} font-mono`;
+const bodyCellClass =
+  "border border-line px-2 py-1.5 text-center font-mono text-xs";
 
 export function SymbolStateTableView({
   table,
@@ -22,18 +28,11 @@ export function SymbolStateTableView({
       <table className="w-full table-fixed border-collapse text-sm">
         <thead>
           <tr>
-            <th
-              scope="col"
-              className="w-16 border border-line bg-surface px-2 py-1 text-center text-xs text-muted"
-            >
+            <th scope="col" className={`${headerCellClass} w-16 text-muted`}>
               head
             </th>
             {table.states.map((colState) => (
-              <th
-                key={colState}
-                scope="col"
-                className="border border-line bg-surface px-2 py-1 font-mono text-xs"
-              >
+              <th key={colState} scope="col" className={headerCellClass}>
                 {colState}
               </th>
             ))}
@@ -42,23 +41,20 @@ export function SymbolStateTableView({
         <tbody>
           {table.rows.map((row) => (
             <tr key={row.read}>
-              <th
-                scope="row"
-                className="border border-line bg-surface px-2 py-1 font-mono text-xs"
-              >
-                {formatTapeSymbol(row.read)}
+              <th scope="row" className={rowHeaderClass}>
+                {formatTapeSymbol(row.read) || "·"}
               </th>
               {row.cells.map((cell, colIdx) => {
-                const isActive = stateCol === colIdx && row.read === headSymbol;
+                const isActive =
+                  stateCol === colIdx && tapeSymbolsEqual(row.read, headSymbol);
                 const isEmptyHalt = halted && isActive && cell === null;
 
-                let cellClass =
-                  "border border-line px-2 py-1 text-center font-mono text-xs transition-colors duration-200";
+                let cellClass = bodyCellClass;
                 if (isEmptyHalt) {
                   cellClass +=
                     " bg-halted/18 font-semibold text-halted ring-1 ring-halted/40";
                 } else if (isActive) {
-                  cellClass += " border-head-line bg-head font-bold";
+                  cellClass += " bg-head font-bold text-ink";
                 }
 
                 return (

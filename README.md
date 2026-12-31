@@ -104,42 +104,61 @@ init: init.yaml
 
 CLI: `cargo run -p tm-cli -- validate -f examples/binary_add/binary_add.tm`
 
-Bundled examples (each directory has `rules.csv`, init, optional `.tm`, and `{name}.dot` / `{name}.svg` from `just examples`):
+## Bundled Examples
 
-| Directory                                                | States (approx.) | Notes                                             |
-| -------------------------------------------------------- | ---------------- | ------------------------------------------------- |
-| [`examples/binary_add/`](examples/binary_add/)           | 3                | Add two binary integers on the tape               |
-| [`examples/busy_beaver_2/`](examples/busy_beaver_2/)     | 2                | Classic 2-state busy beaver (halts on `1` in `B`) |
-| [`examples/busy_beaver_3/`](examples/busy_beaver_3/)     | 4                | Classic 3-state busy beaver + halt state `H`      |
-| [`examples/parity/`](examples/parity/)                   | 2                | Parity of `0`/`1` run; halts on blank `_`         |
-| [`examples/bit_flip/`](examples/bit_flip/)               | 2                | Complement every bit until blank                  |
-| [`examples/unary_increment/`](examples/unary_increment/) | 2                | Append one `1` to a unary block                   |
-| [`examples/erase_ones/`](examples/erase_ones/)           | 2                | Write `0` over each `1` while scanning right      |
-| [`examples/find_double_one/`](examples/find_double_one/) | 3                | Detect substring `11`                             |
-| [`examples/mod3_counter/`](examples/mod3_counter/)       | 3                | Unary counter modulo 3 (triangle of states)       |
-| [`examples/rule_110/`](examples/rule_110/)               | 4                | Rule 110–style machine with repeating tape sides  |
+Each example generated from `just examples` has:
 
-State diagrams (from each example’s rules and init; regenerate with `just examples`):
+- `{name}.tm`
+- `rules.csv`
+- `init.json` / `init.yaml`
+- `{name}.dot` / `{name}.svg`
 
-**[`binary_add`](examples/binary_add/)**
+| Directory                                                | States (approx.) | Run length (steps) | Notes                                                         |
+| -------------------------------------------------------- | :--------------: | :----------------: | ------------------------------------------------------------- |
+| [`examples/binary_add/`](examples/binary_add/)           |        3         |         8          | Add two binary integers on the tape                           |
+| [`examples/busy_beaver_2/`](examples/busy_beaver_2/)     |        3         |         6          | Classic 2-state busy beaver: 6 steps, four `1`s               |
+| [`examples/busy_beaver_3/`](examples/busy_beaver_3/)     |        4         |         14         | Classic 3-state busy beaver: 14 steps, six `1`s               |
+| [`examples/parity/`](examples/parity/)                   |        2         |         6          | Parity of `0`/`1` run; halts on blank `_`                     |
+| [`examples/bit_flip/`](examples/bit_flip/)               |        2         |         5          | Complement every bit until blank                              |
+| [`examples/unary_increment/`](examples/unary_increment/) |        2         |         4          | Append one `1` to a unary block                               |
+| [`examples/erase_ones/`](examples/erase_ones/)           |        2         |         4          | Write `0` over each `1` while scanning right                  |
+| [`examples/find_double_one/`](examples/find_double_one/) |        3         |         5          | Detect substring `11`                                         |
+| [`examples/mod3_counter/`](examples/mod3_counter/)       |        3         |         5          | Unary counter modulo 3 (triangle of states)                   |
+| [`examples/rule_110/`](examples/rule_110/)               |        4         |         -          | Rule 110–style machine with repeating tape sides; non-halting |
+
+### Example transition diagrams
+
+#### [`binary_add`](examples/binary_add)
 
 ![binary_add state diagram](examples/binary_add/binary_add.svg)
 
-**[`mod3_counter`](examples/mod3_counter/)** (typical small 3-state layout)
+#### [`mod3_counter`](examples/mod3_counter/)
 
 ![mod3_counter state diagram](examples/mod3_counter/mod3_counter.svg)
 
-**[`rule_110`](examples/rule_110/)**
+#### [`rule_110`](examples/rule_110/)
 
 ![rule_110 state diagram](examples/rule_110/rule_110.svg)
 
 ## Semantics
 
+- **Tape**: sparse `i32 → symbol` map; unwritten cells are blank.
+- **Step**:
+  - at `(state, sym)`
+  - apply the matching transition to
+    - write symbol
+    - move `head`
+    - update `state`
+- **Halt**: if no transition is defined for the current `(state, sym)`, the machine stops.
+
 ```mermaid
 flowchart LR
-  subgraph inputs [Inputs]
-    CSV[rules.csv]
-    Init[init.yaml or init.json]
+  subgraph Inputs
+    subgraph InitRules
+      Rules[rules.csv]
+      Init[init.yaml or init.json]
+    end
+    Manifest
   end
 
   subgraph core [tm-core]
@@ -155,8 +174,9 @@ flowchart LR
     Web[web UI]
   end
 
-  CSV --> Parse
+  Rules --> Parse
   Init --> Parse
+  Manifest --> Parse
   Parse --> TM
   TM --> Step
   TM --> DOT
@@ -165,12 +185,6 @@ flowchart LR
   DOT --> CLI
   Step --> CLI
 ```
-
-- **Tape**: sparse `i32 → symbol` map; unwritten cells are blank (U+0000, shown empty in the UI).
-- **Step**: at `(state, symbol under head)`, apply the matching transition: write, move, change state.
-- **Halt**: if no transition is defined for the current `(state, symbol)`, the machine stops.
-
-Tape characters in the init string must appear as read/head symbols in the CSV (blank cells are not listed in init).
 
 ## Graphviz DOT
 
@@ -187,37 +201,34 @@ cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_a
 
 ## Crate layout
 
-| Crate / path | Role                                                                     |
-| ------------ | ------------------------------------------------------------------------ |
-| `tm-core`    | Workspace member: parsing, `Machine::step`, snapshots, `write_dot`       |
-| `tm-cli`     | Workspace member: `validate`, `dot`, `run` (binary name `tm`)            |
-| `tm-wasm`    | Workspace member: `WasmMachine` (`wasm-bindgen`) for a future browser UI |
+| Crate / path | Role                                                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `tm-core`    | Library: rules CSV, init YAML/JSON, `.tm` manifests; `Machine` (`step`, `undo`, snapshots); `symbol_state_table`; Graphviz `write_dot`  |
+| `tm-cli`     | Binary `tm`: `validate`, `dot`, `run`; load with `-f` manifest, `-d` folder, or `-r` / `-i`                                             |
+| `tm-wasm`    | `WasmMachine` (`wasm-bindgen`): same stepping API as core, plus JSON snapshots, `tape_render`, `dot` / `dotWithIds`, `fromTm`           |
+| `web/`       | Vite + React UI over `web/pkg/`: examples, manifests, step / rewind, symbol state table, client-side transition diagram (Graphviz WASM) |
 
 ### Browser UI (`web/`)
 
 From `nix develop` (provides `nodejs`, `lld` / `wasm-ld`, and `wasm-pack`):
 
 ```bash
-just install  # npm install in web/
-just web      # wasm-pack output → web/pkg/
-just web-dev  # build WASM, then Vite dev server
+just install     # npm install in web/
+just wasm        # wasm-pack output → web/pkg/
+just web-dev     # WASM + Vite dev server
+just web-build   # static site in web/dist/
+just web-preview # vite web/ preview
 ```
 
-Or from `web/`:
+Load rules and init, or choose a **machine folder** containing one `.tm` manifest and the files it references (e.g. `examples/busy_beaver_3/`), or use **Load example** for a one-click demo. **Step** advances the machine (**Enter**); **Rewind** undoes the last step (**Shift+Enter**); **Reset** restores the initial configuration.
 
-```bash
-npm run wasm   # same as `just web` from repo root
-npm run dev
-npm run build  # static site in web/dist/
-```
+The **symbol state table** lists the rules grid: rows are tape symbols under the head, columns are states, cells show the next state. The active `(head symbol, current state)` cell is highlighted while you step or rewind.
 
-Load rules and init (or a `.tm` manifest), or use **Load example** for a one-click demo. **Step** advances the machine (**Enter**); **Rewind** undoes the last step (**Shift+Enter**); **Reset** restores the initial configuration.
-
-After load, a **transition diagram** is laid out in the browser with `@hpcc-js/wasm-graphviz` from DOT that includes stable `id`s (`tm-state:<state>`, `tm-edge:<from>:<read>`). The initial state stays green; the current state is cyan; the transition that produced it is orange.
+The **transition diagram** is laid out in the browser from `WasmMachine::dotWithIds()` via `@hpcc-js/wasm-graphviz`. Stable DOT `id`s drive CSS highlighting: initial state (green), current state (cyan), last applied transition (orange), and the symbol under the head (top center).
 
 ## CLI
 
-Subcommands: `validate`, `dot`, `run`. Load rules and init with either `-d` / `--dir` (reads `DIR/rules.csv` and `DIR/init.yaml`, `init.yml`, or `init.json`) or `-r` / `--rules` plus `-i` / `--init`. `run` also accepts `--max-steps` and `--trace`.
+Subcommands: `validate`, `dot`, `run`. Load a machine with `-f` / `--tm` manifest, `-d` / `--dir` (`rules.csv` + `init.yaml` / `init.yml` / `init.json`), or `-r` / `--rules` with `-i` / `--init`. `run` also accepts `--max-steps` and `--trace`.
 
 ```bash
 cargo run -p tm-cli -- validate -d examples/binary_add/
@@ -233,19 +244,9 @@ After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/relea
 With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
 
 ```bash
-nix develop   # rustc, cargo, graphviz, just, …
-just build
-just lint
-just test
-just examples # writes examples/<example>/*.dot and *.svg
-just install  # npm install in web/
-just web      # WASM pkg → web/pkg/
-just web-dev  # WASM + Vite dev server
-nix build     # packages tm-core only
-nix flake check
+nix develop
+just
 ```
-
-[`justfile`](justfile) recipes: `build`, `check` (web `tsc` + `nix flake check --all-systems`), `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`), `install` (`web/` npm dependencies). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

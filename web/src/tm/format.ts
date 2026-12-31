@@ -20,6 +20,14 @@ export function initFormatFromFilename(name: string): InitFormat | null {
   return null;
 }
 
+export function isRulesCsvFilename(name: string): boolean {
+  return name.toLowerCase().endsWith(".csv");
+}
+
+export function isTmManifestFilename(name: string): boolean {
+  return name.toLowerCase().endsWith(".tm");
+}
+
 export function formatWasmError(err: unknown): string {
   if (err instanceof Error) {
     return err.message;

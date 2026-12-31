@@ -12,23 +12,23 @@ export function StepHistory({ entries, onRewindTo }: StepHistoryProps) {
 
   return (
     <ol className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-line p-2 text-sm">
-        {entries.map((entry, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              className="w-full cursor-pointer rounded px-2 py-1 text-left font-mono text-xs hover:bg-accent/10"
-              onClick={() => onRewindTo(i)}
-            >
-              {i + 1}
-              {". "}
-              <span className="text-muted">
-                {entry.fromState} → {entry.toState}
-              </span>{" "}
-              read {entry.step.head} / write {entry.step.write}{" "}
-              {entry.step.direction}
-            </button>
-          </li>
-        ))}
+      {entries.map((entry, i) => (
+        <li key={i}>
+          <button
+            type="button"
+            className="w-full cursor-pointer rounded px-2 py-1 text-left font-mono text-xs hover:bg-accent/10"
+            onClick={() => onRewindTo(i)}
+          >
+            {i + 1}
+            {". "}
+            <span className="text-muted">
+              {entry.fromState} → {entry.toState}
+            </span>{" "}
+            read {entry.step.head} / write {entry.step.write}{" "}
+            {entry.step.direction}
+          </button>
+        </li>
+      ))}
     </ol>
   );
 }

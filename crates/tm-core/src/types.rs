@@ -2,6 +2,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::DOT_BLANK_SYMBOL;
+
 pub type StateId = u32;
 
 /// Implicit tape cell symbol (U+0000). Not valid in init tape strings or arbitrary `Sym::new` input.
@@ -34,7 +36,7 @@ impl Sym {
 
     /// Rules CSV read/write cells: `_` denotes the blank symbol.
     pub fn parse_for_table(s: &str, context: &str) -> Result<Self, String> {
-        if s == "_" {
+        if s == DOT_BLANK_SYMBOL {
             return Ok(Self::blank());
         }
         Self::parse_one(s, context)

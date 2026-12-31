@@ -2,6 +2,7 @@ import { useStateDiagram } from "../hooks/useStateDiagram";
 import type { HistoryEntry, Snapshot, SymbolStateTable } from "../tm/types";
 
 import { Button } from "./Button";
+import { HaltBanner } from "./HaltBanner";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { Panel } from "./Panel";
 import { StateDiagram } from "./StateDiagram";
@@ -16,6 +17,7 @@ interface SimulationPanelProps {
   historyEntries: HistoryEntry[];
   historyCurrent: HistoryEntry | null;
   diagramDot: string | null;
+  diagramInitialState: string;
   canRewind: boolean;
   renderWindow: (left: number, right: number) => string;
   onStep: () => void;
@@ -42,7 +44,7 @@ function formatLastMove(current: HistoryEntry | null): string {
   if (!current) {
     return "—";
   }
-  return current.step.direction === "L" ? "← L" : "R →";
+  return current.step.direction;
 }
 
 export function SimulationPanel({
@@ -52,6 +54,7 @@ export function SimulationPanel({
   historyEntries,
   historyCurrent,
   diagramDot,
+  diagramInitialState,
   canRewind,
   renderWindow,
   onStep,
@@ -71,11 +74,7 @@ export function SimulationPanel({
 
   return (
     <Panel headingId="sim-heading" title="Simulation">
-      {snapshot.halted && (
-        <p className="mb-4 rounded-md bg-halted/18 px-3 py-2 font-semibold text-halted">
-          Halt
-        </p>
-      )}
+      {snapshot.halted && <HaltBanner />}
 
       <div
         className="flex flex-wrap gap-2"
@@ -104,7 +103,7 @@ export function SimulationPanel({
         <Tape head={snapshot.head} renderWindow={renderWindow} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Symbol state table">
+      <CollapsibleSection title="Symbol state table" defaultOpen={false}>
         <SymbolStateTableView
           table={symbolStateTable}
           state={snapshot.state}
@@ -113,11 +112,12 @@ export function SimulationPanel({
         />
       </CollapsibleSection>
 
-      <CollapsibleSection title="State diagram">
+      <CollapsibleSection title="Transition diagram">
         <StateDiagram
           svg={diagramSvg}
           error={diagramError}
           state={snapshot.state}
+          initialState={diagramInitialState}
           lastEdge={lastDiagramEdge}
         />
       </CollapsibleSection>

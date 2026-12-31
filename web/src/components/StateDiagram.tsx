@@ -10,19 +10,23 @@ export interface DiagramLastEdge {
 interface StateDiagramProps {
   svg: string | null;
   state: string;
+  initialState: string;
   lastEdge: DiagramLastEdge | null;
   error: string | null;
 }
 
 function clearHighlightClasses(root: HTMLElement): void {
-  for (const el of root.querySelectorAll(".is-current, .is-last-edge")) {
-    el.classList.remove("is-current", "is-last-edge");
+  for (const el of root.querySelectorAll(
+    ".is-initial, .is-current, .is-last-edge",
+  )) {
+    el.classList.remove("is-initial", "is-current", "is-last-edge");
   }
 }
 
 export function StateDiagram({
   svg,
   state,
+  initialState,
   lastEdge,
   error,
 }: StateDiagramProps) {
@@ -42,6 +46,11 @@ export function StateDiagram({
     root.innerHTML = svg;
     clearHighlightClasses(root);
 
+    const initialNode = root.querySelector<SVGElement>(
+      `#${CSS.escape(diagramStateId(initialState))}`,
+    );
+    initialNode?.classList.add("is-initial");
+
     const stateNode = root.querySelector<SVGElement>(
       `#${CSS.escape(diagramStateId(state))}`,
     );
@@ -53,7 +62,7 @@ export function StateDiagram({
       );
       edge?.classList.add("is-last-edge");
     }
-  }, [svg, state, lastEdge]);
+  }, [svg, state, initialState, lastEdge]);
 
   if (error) {
     return (
@@ -64,14 +73,14 @@ export function StateDiagram({
   }
 
   if (!svg) {
-    return <p className="text-sm text-muted">Rendering state diagram…</p>;
+    return <p className="text-sm text-muted">Rendering transition diagram…</p>;
   }
 
   return (
     <div
       ref={containerRef}
-      className="tm-diagram overflow-x-auto"
-      aria-label="State transition diagram"
+      className="tm-diagram"
+      aria-label="Transition diagram"
     />
   );
 }

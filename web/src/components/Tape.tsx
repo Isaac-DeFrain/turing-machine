@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { formatTapeSymbol } from "../tm/symbolDisplay";
 
 interface TapeProps {
   head: number;
@@ -6,7 +7,7 @@ interface TapeProps {
 }
 
 const CELL_CLASSES =
-  "w-10 rounded border px-1 py-1.5 text-center font-mono shrink-0";
+  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border font-mono";
 
 const MIN_VISIBLE_CELLS = 3;
 
@@ -35,6 +36,7 @@ function useVisibleCellCount(containerRef: RefObject<HTMLDivElement | null>) {
       if (visible < MIN_VISIBLE_CELLS) {
         visible = MIN_VISIBLE_CELLS;
       }
+
       if (visible % 2 === 0) {
         visible -= 1;
       }
@@ -42,6 +44,7 @@ function useVisibleCellCount(containerRef: RefObject<HTMLDivElement | null>) {
     };
 
     measure();
+
     const observer = new ResizeObserver(measure);
     observer.observe(container);
     return () => observer.disconnect();
@@ -60,45 +63,45 @@ export function Tape({ head, renderWindow }: TapeProps) {
 
   return (
     <div className="relative">
-        <div
-          ref={containerRef}
-          className="flex flex-nowrap justify-center gap-1.5 overflow-hidden"
-          aria-label="Tape cells around head"
-        >
-          {symbols.split("").map((symbol, i) => {
-            const index = left + i;
-            const isHead = index === head;
+      <div
+        ref={containerRef}
+        className="flex flex-nowrap justify-center gap-1.5 overflow-hidden"
+        aria-label="Tape cells around head"
+      >
+        {symbols.split("").map((symbol, i) => {
+          const index = left + i;
+          const isHead = index === head;
 
-            return (
-              <div
-                key={index}
-                className="flex flex-col items-center shrink-0"
-                data-tape-probe={i === 0 ? true : undefined}
+          return (
+            <div
+              key={index}
+              className="flex flex-col items-center shrink-0"
+              data-tape-probe={i === 0 ? true : undefined}
+            >
+              <span className="mb-0.5 text-[10px] text-muted tabular-nums">
+                {index}
+              </span>
+              <span
+                className={
+                  isHead
+                    ? `${CELL_CLASSES} border-head-line bg-head font-bold`
+                    : `${CELL_CLASSES} border-line`
+                }
+                title={`index ${index}`}
+                aria-current={isHead ? "true" : undefined}
               >
-                <span className="mb-0.5 text-[10px] text-muted tabular-nums">
-                  {index}
-                </span>
-                <span
-                  className={
-                    isHead
-                      ? `${CELL_CLASSES} border-head-line bg-head font-bold`
-                      : `${CELL_CLASSES} border-line`
-                  }
-                  title={`index ${index}`}
-                  aria-current={isHead ? "true" : undefined}
-                >
-                  {symbol}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <div
-          className="pointer-events-none mt-1 flex justify-center text-head-line"
-          aria-hidden
-        >
-          ▲
-        </div>
+                {formatTapeSymbol(symbol)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div
+        className="pointer-events-none mt-1 flex justify-center text-head-line"
+        aria-hidden
+      >
+        ▲
+      </div>
     </div>
   );
 }

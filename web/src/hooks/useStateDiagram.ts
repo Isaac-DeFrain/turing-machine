@@ -37,6 +37,7 @@ export function useStateDiagram(dotSource: string | null): {
       try {
         const graphviz = await loadGraphviz();
         const rendered = graphviz.dot(dotSource, "svg");
+
         if (!cancelled) {
           setSvg(rendered);
           setError(null);

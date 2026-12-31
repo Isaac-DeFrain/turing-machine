@@ -12,4 +12,5 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
+env_logger = "0.11.13"
 tm-core = { path = "../tm-core" }

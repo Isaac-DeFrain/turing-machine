@@ -7,6 +7,7 @@ description = "Turing machine core: CSV rules, init config, step semantics"
 
 [dependencies]
 csv = "1.4.0"
+log = "0.4.35"
 serde = { version = "1.0.230", features = ["derive", "std"] }
 serde_json = "1.0.157"
 serde_yaml = "0.9.34"

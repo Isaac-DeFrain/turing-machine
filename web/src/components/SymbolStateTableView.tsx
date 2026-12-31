@@ -1,3 +1,4 @@
+import { DOT_BLANK_SYMBOL } from "../constants";
 import type { SymbolStateTable } from "../tm/types";
 import { transitionCellNextState } from "../tm/format";
 import { formatTapeSymbol, tapeSymbolsEqual } from "../tm/symbolDisplay";
@@ -42,7 +43,7 @@ export function SymbolStateTableView({
           {table.rows.map((row) => (
             <tr key={row.read}>
               <th scope="row" className={rowHeaderClass}>
-                {formatTapeSymbol(row.read) || "·"}
+                {formatTapeSymbol(row.read) || DOT_BLANK_SYMBOL}
               </th>
               {row.cells.map((cell, colIdx) => {
                 const isActive =
@@ -59,7 +60,9 @@ export function SymbolStateTableView({
 
                 return (
                   <td key={colIdx} className={cellClass}>
-                    {cell === null ? "·" : transitionCellNextState(cell)}
+                    {cell === null
+                      ? DOT_BLANK_SYMBOL
+                      : transitionCellNextState(cell)}
                   </td>
                 );
               })}

@@ -1,4 +1,8 @@
 rules: rules.csv
 init:
   state: "A"
-  tape: "0"
+  tape:
+    left:
+      repeat: "0"
+    right:
+      repeat: "0"

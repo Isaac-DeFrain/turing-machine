@@ -1,4 +1,4 @@
 rules: rules.csv
 init:
   state: "flip"
-  tape: "01|10"
+  tape: "10110"

@@ -1,4 +1,4 @@
 rules: rules.csv
 init:
   state: "even"
-  tape: "101|0"
+  tape: "101101"

@@ -1,4 +1,4 @@
 rules: rules.csv
 init:
   state: "find"
-  tape: "11|"
+  tape: "1111"

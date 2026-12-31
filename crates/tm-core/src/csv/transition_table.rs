@@ -33,6 +33,10 @@ impl TransitionTable {
         self.alphabet.contains(&sym)
     }
 
+    pub fn alphabet_blank_contains(&self, sym: Sym) -> bool {
+        self.alphabet.contains(&sym) || sym == Sym::blank()
+    }
+
     pub fn transitions(&self) -> impl Iterator<Item = (StateId, Sym, &Transition)> + Clone + '_ {
         self.transitions
             .iter()
@@ -40,6 +44,7 @@ impl TransitionTable {
     }
 
     /// Transition table laid out like rules CSV: rows are read symbols, columns are states.
+    /// TODO: add direction to cells.
     pub fn symbol_state_table(&self) -> SymbolStateTable {
         let states: Vec<String> = self
             .states

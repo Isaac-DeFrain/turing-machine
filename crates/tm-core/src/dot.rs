@@ -1,8 +1,8 @@
 use std::io::Write;
 
-use crate::csv::TransitionTable;
 use crate::error::{Result, TmError};
 use crate::types::{Direction, StateId, Sym};
+use crate::{csv::TransitionTable, DOT_BLANK_SYMBOL};
 
 /// Graphviz graph / node / edge defaults for [`write_dot`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -58,6 +58,15 @@ fn format_start_node_attrs(head_read: Sym) -> String {
 
 fn format_edge_label(read: Sym, write: Sym, dir: Direction) -> String {
     format!("{} → {}; {}", read, write, dir)
+}
+
+/// Stable Graphviz element id segment for a read symbol (`_` for blank, same as rules CSV).
+fn sym_id_token(sym: Sym) -> String {
+    if sym.is_blank() {
+        DOT_BLANK_SYMBOL.to_string()
+    } else {
+        sym.as_char().to_string()
+    }
 }
 
 pub fn write_dot(
@@ -120,9 +129,19 @@ fn write_dot_internal(
 
     match initial_head_read {
         Some(head_read) => {
-            writeln!(w, "  __start__ {};", format_start_node_attrs(head_read)).map_err(err)?
+            let base = format_start_node_attrs(head_read);
+            let head_attrs = if with_ids {
+                let inner = base.trim_start_matches('[').trim_end_matches(']');
+                format!("[{inner}, {}]", format_element_id_attr("tm-head"))
+            } else {
+                base
+            };
+
+            writeln!(w, "  {{ rank=min;").map_err(err)?;
+            writeln!(w, "    __head__ {};", head_attrs).map_err(err)?;
+            writeln!(w, "  }}").map_err(err)?;
         }
-        None => writeln!(w, "  __start__ [shape=point, width=0, label=\"\"];").map_err(err)?,
+        None => writeln!(w, "  __head__ [shape=point, width=0, label=\"\"];").map_err(err)?,
     }
 
     let mut state_ids: Vec<StateId> = table.states.clone();
@@ -163,7 +182,7 @@ fn write_dot_internal(
         let to_label = table.state_label(to).unwrap_or("?");
 
         if with_ids {
-            let edge_id = format!("tm-edge:{from_label}:{}", read.as_char());
+            let edge_id = format!("tm-edge:{from_label}:{}", sym_id_token(read));
             let id_attr = format_element_id_attr(&edge_id);
             writeln!(
                 w,
@@ -191,6 +210,7 @@ fn write_dot_internal(
 mod tests {
     use super::*;
     use crate::csv::parse_rules_csv;
+    use crate::types::Sym;
 
     const EXAMPLE: &str = "head,1,2,3\n0,1|R|2,0|R|3,\n1,1|L|2,0|L|3,\n";
     const THEME_LINES: &[&str] = &[
@@ -213,6 +233,7 @@ mod tests {
         let table = parse_rules_csv(EXAMPLE).expect("parse");
         let mut buf = Vec::new();
         write_dot(&table, None, None, &mut buf).expect("dot");
+
         let got = String::from_utf8(buf).unwrap();
         for needle in THEME_LINES {
             assert!(got.contains(needle), "expected DOT to contain {needle:?}");
@@ -224,14 +245,15 @@ mod tests {
         let table = parse_rules_csv(EXAMPLE).expect("parse");
         let mut buf = Vec::new();
         write_dot(&table, None, None, &mut buf).expect("dot");
-        let got = normalize_dot(&String::from_utf8(buf).unwrap());
 
+        let got = normalize_dot(&String::from_utf8(buf).unwrap());
         let expected = normalize_dot(
             r##"
 digraph tm {
   graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
+  __head__ [shape=point, width=0, label=""];
   "1";
   "2";
   "3";
@@ -258,6 +280,7 @@ digraph tm {
   graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
+  __head__ [shape=point, width=0, label=""];
   "1" [fillcolor="#dcfce7", color="#16a34a", penwidth=2];
   "2";
   "3";
@@ -275,13 +298,31 @@ digraph tm {
     fn dot_with_ids_assigns_stable_state_and_edge_ids() {
         let table = parse_rules_csv(EXAMPLE).expect("parse");
         let mut buf = Vec::new();
-        write_dot_with_ids(&table, None, None, &mut buf).expect("dot");
+        let head = Sym::parse_one("0", "test").expect("sym");
+        write_dot_with_ids(&table, None, Some(head), &mut buf).expect("dot");
 
         let got = String::from_utf8(buf).unwrap();
+        assert!(got.contains(r#"id="tm-head""#));
         assert!(got.contains(r#"id="tm-state:1""#));
         assert!(got.contains(r#"id="tm-edge:1:0""#));
         assert!(got.contains(r#"id="tm-edge:1:1""#));
         assert!(got.contains(r#"id="tm-edge:2:0""#));
+    }
+
+    #[test]
+    fn dot_with_ids_uses_dot_for_blank_read() {
+        const RULES: &str = "head,flip,stop\n_,_|L|stop,\n";
+        let table = parse_rules_csv(RULES).expect("parse");
+
+        let mut buf = Vec::new();
+        write_dot_with_ids(&table, None, None, &mut buf).expect("dot");
+
+        let got = String::from_utf8(buf).unwrap();
+        assert!(
+            got.contains(format!("id=\"tm-edge:flip:{DOT_BLANK_SYMBOL}\"").as_str()),
+            "blank read edge id must not embed NUL: {got}"
+        );
+        assert!(!got.contains('\0'));
     }
 
     #[test]

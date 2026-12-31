@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use log::debug;
 use serde::Deserialize;
 
 use crate::csv::parse_rules_csv;
@@ -36,9 +35,7 @@ pub fn parse_tm_str(s: &str) -> Result<TmFile> {
 
 fn validate_tm_file(manifest: &TmFile) -> Result<()> {
     if manifest.rules.trim().is_empty() {
-        return Err(TmError::TmManifest(
-            "`rules` must be a non-empty path".into(),
-        ));
+        return Err(TmError::TmManifest("`rules` path must be non-empty".into()));
     }
 
     match &manifest.init {
@@ -53,33 +50,18 @@ fn validate_tm_file(manifest: &TmFile) -> Result<()> {
 }
 
 pub fn load_from_tm_path(path: &Path) -> Result<Machine> {
-    debug!("load .tm from path: {}", path.display());
     let text = fs::read_to_string(path).map_err(|source| TmError::Io {
         path: path.to_path_buf(),
         source,
     })?;
     let base = path.parent().unwrap_or_else(|| Path::new("."));
-    debug!("manifest base directory: {}", base.display());
     load_from_tm_str(&text, base)
 }
 
-/// Resolve paths relative to `base_dir` (usually the directory containing the `.tm` file).
 pub fn load_from_tm_str(manifest_text: &str, base_dir: &Path) -> Result<Machine> {
     let manifest = parse_tm_str(manifest_text)?;
-    debug!(
-        "manifest references rules={} init={:?} base={}",
-        manifest.rules,
-        manifest.init,
-        base_dir.display()
-    );
     load_from_tm_manifest(&manifest, &|rel| {
         let path = resolve_relative_path(base_dir, rel);
-        debug!(
-            "read manifest-relative file: rel={} base={} resolved={}",
-            rel,
-            base_dir.display(),
-            path.display()
-        );
         fs::read_to_string(&path).map_err(|source| TmError::Io {
             path: path.clone(),
             source,
@@ -97,18 +79,18 @@ pub fn load_from_tm_str_with_files(
     files: &HashMap<String, String>,
 ) -> Result<Machine> {
     let base_dir = manifest_base_dir(manifest_path);
-    debug!(
-        "load .tm from virtual files: manifest_path={} base={} virtual_file_count={}",
-        manifest_path,
-        base_dir.display(),
-        files.len()
-    );
     let manifest = parse_tm_str(manifest_text)?;
-    debug!(
-        "manifest references rules={} init={:?}",
-        manifest.rules, manifest.init
-    );
-    load_from_tm_manifest(&manifest, &|rel| lookup_virtual_file(files, rel, &base_dir))
+    let files = pull_manifest_referenced_into_virtual(&manifest, &base_dir, files);
+    let read_virtual = |relative_path: &str| lookup_virtual_file(&files, relative_path, &base_dir);
+    let rules_csv = read_virtual(&manifest.rules)?;
+
+    match &manifest.init {
+        TmInitRef::Inline(config) => machine_from_rules_and_inline_init(&rules_csv, config),
+        TmInitRef::Path(init_rel) => {
+            let init_text = read_virtual(init_rel)?;
+            machine_from_rules_init_text(&rules_csv, init_rel, &init_text)
+        }
+    }
 }
 
 fn manifest_base_dir(manifest_path: &str) -> PathBuf {
@@ -127,59 +109,100 @@ fn load_from_tm_manifest(
     manifest: &TmFile,
     read_file: &impl Fn(&str) -> Result<String>,
 ) -> Result<Machine> {
-    let rules_text = read_file(&manifest.rules)?;
+    let rules = read_file(&manifest.rules)?;
     match &manifest.init {
-        TmInitRef::Inline(config) => {
-            let table = parse_rules_csv(&rules_text)?;
-            Machine::from_table_and_init(table, config)
-        }
+        TmInitRef::Inline(config) => machine_from_rules_and_inline_init(&rules, config),
         TmInitRef::Path(init_rel) => {
             let init_text = read_file(init_rel)?;
-            let format = InitFormat::from_path(Path::new(init_rel))?;
-            let table = parse_rules_csv(&rules_text)?;
-            let config = parse_init_str(&init_text, format)?;
-            Machine::from_table_and_init(table, &config)
+            machine_from_rules_init_text(&rules, init_rel, &init_text)
         }
     }
 }
 
-fn lookup_virtual_file(
-    files: &HashMap<String, String>,
-    rel: &str,
-    manifest_base: &Path,
-) -> Result<String> {
-    let resolved = resolve_relative_path(manifest_base, rel);
-    debug!(
-        "lookup virtual file: rel={} base={} resolved={}",
-        rel,
-        manifest_base.display(),
-        resolved.display()
-    );
+fn machine_from_rules_and_inline_init(rules: &str, config: &InitConfig) -> Result<Machine> {
+    let table = parse_rules_csv(rules)?;
+    Machine::from_table_and_init(table, config)
+}
 
-    if let Some(text) = files.get(rel) {
-        debug!("virtual file match: strategy=exact_key rel={}", rel);
-        return Ok(text.clone());
+fn machine_from_rules_init_text(rules: &str, init_rel: &str, init_text: &str) -> Result<Machine> {
+    let format = InitFormat::from_path(Path::new(init_rel))?;
+    let table = parse_rules_csv(rules)?;
+    let config = parse_init_str(init_text, format)?;
+    Machine::from_table_and_init(table, &config)
+}
+
+fn register_virtual_file(files: &mut HashMap<String, String>, path: &str, text: &str) {
+    let norm = path.replace('\\', "/");
+    files.insert(norm.clone(), text.to_string());
+    if let Some(base) = Path::new(&norm)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|base| *base != norm)
+    {
+        files.insert(base.to_string(), text.to_string());
+    }
+}
+
+/// Map uploaded companions onto manifest-relative virtual paths (mirrors the web loader).
+fn pull_manifest_referenced_into_virtual(
+    manifest: &TmFile,
+    manifest_base: &Path,
+    files: &HashMap<String, String>,
+) -> HashMap<String, String> {
+    let mut next = files.clone();
+    let mut pull_ref = |relative_path: &str| {
+        let Ok(text) = lookup_virtual_file(files, relative_path, manifest_base) else {
+            return;
+        };
+        let resolved = resolve_relative_path(manifest_base, relative_path);
+
+        if let Some(key) = path_lookup_key(&resolved) {
+            register_virtual_file(&mut next, &key, &text);
+        }
+
+        register_virtual_file(&mut next, &relative_path.replace('\\', "/"), &text);
+    };
+
+    pull_ref(&manifest.rules);
+    if let TmInitRef::Path(init_rel) = &manifest.init {
+        pull_ref(init_rel);
     }
 
+    next
+}
+
+fn lookup_virtual_file(
+    files: &HashMap<String, String>,
+    relative_path: &str,
+    manifest_base: &Path,
+) -> Result<String> {
+    let resolved = resolve_relative_path(manifest_base, relative_path);
     if let Some(key) = path_lookup_key(&resolved) {
         if let Some(text) = files.get(&key) {
-            debug!("virtual file match: strategy=resolved_key key={}", key);
             return Ok(text.clone());
+        }
+
+        if let Some(text) = files_by_path_suffix(files, &key) {
+            return Ok(text);
         }
     }
 
-    if let Some(name) = Path::new(rel)
+    if let Some(text) = files.get(relative_path) {
+        return Ok(text.clone());
+    }
+
+    if let Some(name) = Path::new(relative_path)
         .file_name()
         .and_then(|n| n.to_str())
         .filter(|name| files.contains_key(*name))
     {
-        debug!("virtual file match: strategy=basename name={}", name);
         return Ok(files[name].clone());
     }
 
     for (key, text) in files {
-        if key.ends_with(&format!("/{rel}")) || key.ends_with(&format!("\\{rel}")) {
-            debug!("virtual file match: strategy=suffix_rel key={}", key);
+        if key.ends_with(&format!("/{relative_path}"))
+            || key.ends_with(&format!("\\{relative_path}"))
+        {
             return Ok(text.clone());
         }
 
@@ -188,7 +211,6 @@ fn lookup_virtual_file(
                 || key.ends_with(&format!("/{resolved_key}"))
                 || key.ends_with(&format!("\\{resolved_key}"))
             {
-                debug!("virtual file match: strategy=suffix_resolved key={}", key);
                 return Ok(text.clone());
             }
         }
@@ -197,14 +219,38 @@ fn lookup_virtual_file(
     let mut keys: Vec<_> = files.keys().map(String::as_str).collect();
     keys.sort_unstable();
 
-    debug!("virtual file miss; available keys={:?}", keys);
     Err(TmError::TmManifest(format!(
-        "missing file for path {rel:?} relative to manifest directory (upload the referenced rules/init files)"
+        "missing file for path {relative_path:?} relative to manifest directory (upload the referenced rules/init files)"
     )))
 }
 
 fn path_lookup_key(path: &Path) -> Option<String> {
-    path.to_str().map(str::to_string)
+    let file_name = path.file_name()?.to_str()?;
+    let parent = path.parent().and_then(|parent_dir| {
+        let parent = parent_dir.to_str()?;
+        if parent.is_empty() || parent == "." {
+            None
+        } else {
+            Some(parent.replace('\\', "/"))
+        }
+    });
+
+    Some(match parent {
+        None => file_name.to_string(),
+        Some(parent_dir) => format!("{parent_dir}/{file_name}"),
+    })
+}
+
+fn files_by_path_suffix(files: &HashMap<String, String>, key: &str) -> Option<String> {
+    let key_norm = key.replace('\\', "/");
+    for (map_key, text) in files {
+        let map_norm = map_key.replace('\\', "/");
+        if map_norm == key_norm || map_norm.ends_with(&format!("/{key_norm}")) {
+            return Some(text.clone());
+        }
+    }
+
+    None
 }
 
 fn resolve_relative_path(base_dir: &Path, rel: &str) -> PathBuf {
@@ -232,6 +278,8 @@ mod tests {
     use super::*;
     use crate::tape_init::{TapeInit, TapeLayout};
 
+    const INIT_PATH: &str = "init.yaml";
+    const RULES_PATH: &str = "rules.csv";
     const BINARY_ADD_TM_INLINE: &str = r#"rules: rules.csv
 init:
   state: "a"
@@ -245,7 +293,8 @@ init: init.yaml
     #[test]
     fn parse_inline_init() {
         let tm = parse_tm_str(BINARY_ADD_TM_INLINE).unwrap();
-        assert_eq!(tm.rules, "rules.csv");
+        assert_eq!(tm.rules, RULES_PATH.to_string());
+
         let TmInitRef::Inline(cfg) = tm.init else {
             panic!("expected inline init");
         };
@@ -266,8 +315,8 @@ init: init.yaml
     #[test]
     fn parse_init_path() {
         let tm = parse_tm_str(BINARY_ADD_TM_INIT_PATH).unwrap();
-        assert_eq!(tm.rules, "rules.csv");
-        assert_eq!(tm.init, TmInitRef::Path("init.yaml".into()));
+        assert_eq!(tm.rules, RULES_PATH.to_string());
+        assert_eq!(tm.init, TmInitRef::Path(INIT_PATH.into()));
     }
 
     #[test]
@@ -284,6 +333,7 @@ init: init.yaml
         let tm_path =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/binary_add/binary_add.tm");
         let machine = load_from_tm_path(&tm_path).expect("load .tm");
+
         assert_eq!(machine.state, 1);
         assert_eq!(machine.head, 0);
     }
@@ -296,6 +346,45 @@ init: init.yaml
     }
 
     #[test]
+    fn path_lookup_key_uses_parent_dir_and_filename() {
+        assert_eq!(
+            path_lookup_key(Path::new("rules.csv")).as_deref(),
+            Some("rules.csv")
+        );
+        assert_eq!(
+            path_lookup_key(Path::new("examples/busy_beaver_3/rules.csv")).as_deref(),
+            Some("examples/busy_beaver_3/rules.csv")
+        );
+        assert_eq!(
+            path_lookup_key(&resolve_relative_path(
+                Path::new("examples/busy_beaver_3"),
+                "./rules.csv",
+            ))
+            .as_deref(),
+            Some("examples/busy_beaver_3/rules.csv")
+        );
+    }
+
+    #[test]
+    fn resolve_relative_dotted_and_plain_rules_path_equivalent() {
+        let base = Path::new("examples/busy_beaver_3");
+        assert_eq!(
+            resolve_relative_path(base, "./rules.csv"),
+            resolve_relative_path(base, "rules.csv"),
+        );
+        assert_eq!(
+            resolve_relative_path(base, "./rules.csv"),
+            Path::new("examples/busy_beaver_3/rules.csv"),
+        );
+
+        let bare = Path::new(".");
+        assert_eq!(
+            resolve_relative_path(bare, "./rules.csv"),
+            resolve_relative_path(bare, "rules.csv"),
+        );
+    }
+
+    #[test]
     fn loads_tm_with_virtual_rules_file() {
         const RULES: &str = "head,a,b,c\n0,1|R|b,1|R|c,1|R|a\n1,0|L|b,0|L|c,0|R|a\n";
         let mut files = HashMap::new();
@@ -305,6 +394,20 @@ init: init.yaml
             .expect("load");
         assert_eq!(machine.state, 1);
         assert_eq!(machine.head, 0);
+    }
+
+    #[test]
+    fn pull_maps_basename_uploads_onto_manifest_relative_paths() {
+        const RULES: &str = "head,a,b,c\n0,1|R|b,1|R|c,1|R|a\n1,0|L|b,0|L|c,0|R|a\n";
+        const INIT: &str = "state: a\ntape: \"1\"\n";
+        let manifest = parse_tm_str(BINARY_ADD_TM_INIT_PATH).unwrap();
+        let mut files = HashMap::new();
+        files.insert(RULES_PATH.into(), RULES.into());
+        files.insert(INIT_PATH.into(), INIT.into());
+
+        let pulled = pull_manifest_referenced_into_virtual(&manifest, Path::new("machine"), &files);
+        assert_eq!(pulled["machine/rules.csv"], RULES);
+        assert_eq!(pulled["machine/init.yaml"], INIT);
     }
 
     #[test]
@@ -339,5 +442,34 @@ init: init.yaml
         files.insert("rules.csv".into(), RULES.into());
 
         load_from_tm_str_with_files(TM, "busy_beaver_3.tm", &files).expect("load");
+    }
+
+    #[test]
+    fn virtual_load_dotted_and_plain_rules_path_equivalent() {
+        const INIT: &str = r#"
+  state: "A"
+  tape:
+    left:
+      repeat: "0"
+    right:
+      repeat: "1"
+"#;
+        const TM_DOTTED: &str = "rules: ./rules.csv\ninit:";
+        const TM_PLAIN: &str = "rules: rules.csv\ninit:";
+        let tm_dotted = format!("{TM_DOTTED}{INIT}");
+        let tm_plain = format!("{TM_PLAIN}{INIT}");
+        const RULES: &str = include_str!("../../../examples/busy_beaver_3/rules.csv");
+        let mut files = HashMap::new();
+        files.insert("examples/busy_beaver_3/rules.csv".into(), RULES.into());
+        let manifest_path = "examples/busy_beaver_3/busy_beaver_3.tm";
+
+        let dotted = load_from_tm_str_with_files(&tm_dotted, manifest_path, &files)
+            .expect("dotted rules path");
+        let plain = load_from_tm_str_with_files(&tm_plain, manifest_path, &files)
+            .expect("plain rules path");
+
+        assert_eq!(dotted.state, plain.state);
+        assert_eq!(dotted.head, plain.head);
+        assert_eq!(dotted.step_count, plain.step_count);
     }
 }

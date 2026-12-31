@@ -12,6 +12,8 @@ use wasm_bindgen::prelude::*;
 pub fn wasm_start() {
     #[cfg(feature = "console_error_panic_hook")]
     console_error_panic_hook::set_once();
+
+    let _ = console_log::init_with_level(log::Level::Debug);
 }
 
 enum LoadSource {
@@ -22,6 +24,7 @@ enum LoadSource {
     },
     Tm {
         manifest: String,
+        manifest_path: String,
         files_json: String,
     },
 }
@@ -44,10 +47,14 @@ fn machine_from_strings(rules_csv: &str, init_str: &str, format: InitFormat) -> 
     load_from_strings(rules_csv, init_str, format)
 }
 
-fn machine_from_tm(manifest: &str, files_json: &str) -> std::result::Result<Machine, JsValue> {
+fn machine_from_tm(
+    manifest: &str,
+    manifest_path: &str,
+    files_json: &str,
+) -> std::result::Result<Machine, JsValue> {
     let files: HashMap<String, String> = serde_json::from_str(files_json)
         .map_err(|e| JsValue::from_str(&format!("invalid files JSON: {e}")))?;
-    load_from_tm_str_with_files(manifest, &files).map_err(js_err)
+    load_from_tm_str_with_files(manifest, manifest_path, &files).map_err(js_err)
 }
 
 fn rebuild_machine(source: &LoadSource) -> std::result::Result<Machine, JsValue> {
@@ -59,8 +66,9 @@ fn rebuild_machine(source: &LoadSource) -> std::result::Result<Machine, JsValue>
         } => machine_from_strings(rules_csv, init_str, *init_format).map_err(js_err),
         LoadSource::Tm {
             manifest,
+            manifest_path,
             files_json,
-        } => machine_from_tm(manifest, files_json),
+        } => machine_from_tm(manifest, manifest_path, files_json),
     }
 }
 
@@ -113,13 +121,21 @@ impl WasmMachine {
     }
 
     /// Build from a `.tm` manifest plus JSON map of path/basename → file text.
+    ///
+    /// `manifest_path` is the manifest file path (e.g. from a file picker); rules and init paths
+    /// in the manifest resolve relative to its directory.
     #[wasm_bindgen(js_name = fromTm)]
-    pub fn from_tm(manifest: &str, files_json: &str) -> std::result::Result<WasmMachine, JsValue> {
-        let machine = machine_from_tm(manifest, files_json)?;
+    pub fn from_tm(
+        manifest: &str,
+        manifest_path: &str,
+        files_json: &str,
+    ) -> std::result::Result<WasmMachine, JsValue> {
+        let machine = machine_from_tm(manifest, manifest_path, files_json)?;
         Ok(Self {
             machine,
             source: LoadSource::Tm {
                 manifest: manifest.to_string(),
+                manifest_path: manifest_path.to_string(),
                 files_json: files_json.to_string(),
             },
         })
@@ -227,7 +243,7 @@ mod tests {
     #[test]
     fn from_tm_with_virtual_files() {
         let files = serde_json::json!({ "rules.csv": RULES }).to_string();
-        let m = WasmMachine::from_tm(TM, &files).expect("from tm");
+        let m = WasmMachine::from_tm(TM, "binary_add.tm", &files).expect("from tm");
         let snap: serde_json::Value =
             serde_json::from_str(&m.snapshot().expect("snap")).expect("json");
         assert_eq!(snap["state"], "a");

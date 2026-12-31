@@ -34,10 +34,10 @@ isProject: false
 | **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`). |
 | **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                           |
 | **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                |
-| **tm-wasm / web**  | Partial  | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) minimal UI (step, tape, `binary_add`); play/diagram tab still open.           |
+| **tm-wasm / web**  | Partial  | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) UI (step, tape, load paths, live state diagram); play/pause still open.       |
 | **Docs / tooling** | Partial  | README + [`justfile`](justfile) (`web`, `web-dev`); [`flake.nix`](flake.nix) adds `nodejs` + `wasm-pack`; no GitHub Actions yet.          |
 
-**Next slice:** Phase 4 — play/pause + `STEPS_PER_SEC`; Graphviz diagram tab in browser.
+**Next slice:** Phase 4 — play/pause + `STEPS_PER_SEC`; diagram highlighting shipped inline in Simulation panel.
 
 ## Goals
 
@@ -167,9 +167,9 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
 **Phase 4 UX (remaining):**
 
-1. Drag-drop for rules + init (optional).
-2. **Diagram** tab: client-side Graphviz from `WasmMachine::dot()`; animate the edge taken and resulting state per step (reuse step history `fromState` + read symbol; optional stable Graphviz `id`s in DOT for SVG highlighting).
-3. **Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
+- ~~**Diagram**: client-side Graphviz from `WasmMachine::dotWithIds()`; highlight current state (blue) and last edge (`tm-edge:<from>:<read>`, orange) via CSS on stable DOT `id`s.~~ **Done** ([`StateDiagram`](web/src/components/StateDiagram.tsx), [`write_dot_with_ids`](crates/tm-core/src/dot.rs)).
+
+- **Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
 
 **Animation loop**:
 
@@ -185,11 +185,11 @@ on tick: wasm.step(); if halted → pause; refresh snapshot → re-render tape
 | `init_machine(rules_csv, init_str, format: "yaml" \| "json")` | `load_from_strings` → wrap `Machine`                     |
 | `step()`                                                      | `Machine::step` → JSON string (`serde_json`)             |
 | `snapshot()`                                                  | `Machine::snapshot` → JSON string                        |
-| `dot()`                                                       | `Machine::write_dot` → UTF-8 string                      |
+| `dot()` / `dotWithIds()`                                      | `write_dot` / `write_dot_with_ids` → UTF-8 string        |
 | `reset()`                                                     | Re-parse from stored rules/init (keep strings in handle) |
 | `tape_render(left, right)`                                    | `Machine::tape_string` (convenience for UI window)       |
-| `undo(step_json)`                                             | `Machine::undo` (reverse one applied step)                 |
-| `symbol_state_table()`                                        | `TransitionTable::symbol_state_table` as JSON              |
+| `undo(step_json)`                                             | `Machine::undo` (reverse one applied step)               |
+| `symbol_state_table()`                                        | `TransitionTable::symbol_state_table` as JSON            |
 
 Errors: map `TmError` to `String` / `JsError` at the boundary; no panics across WASM.
 
@@ -238,7 +238,7 @@ Do in order; check off in this file as items land.
 | **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                |
 | **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                |
 | **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **Done** (phase 4 next) |
-| **4**          | Play/pause + `STEPS_PER_SEC`; diagram tab with WASM Graphviz layout              | Not started             |
+| **4**          | Play/pause + `STEPS_PER_SEC`; WASM Graphviz diagram with step highlighting       | Partial (diagram done)  |
 | **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started             |
 
 ## Tooling and quality

@@ -1,3 +1,4 @@
+import { useStateDiagram } from "../hooks/useStateDiagram";
 import type { HistoryEntry, Snapshot, SymbolStateTable } from "../tm/types";
 
 import { Button } from "./Button";
@@ -14,6 +15,7 @@ interface SimulationPanelProps {
   headSymbol: string;
   historyEntries: HistoryEntry[];
   historyCurrent: HistoryEntry | null;
+  diagramDot: string | null;
   canRewind: boolean;
   renderWindow: (left: number, right: number) => string;
   onStep: () => void;
@@ -49,6 +51,7 @@ export function SimulationPanel({
   headSymbol,
   historyEntries,
   historyCurrent,
+  diagramDot,
   canRewind,
   renderWindow,
   onStep,
@@ -56,6 +59,16 @@ export function SimulationPanel({
   onReset,
   onRewindTo,
 }: SimulationPanelProps) {
+  const { svg: diagramSvg, error: diagramError } = useStateDiagram(diagramDot);
+
+  const lastDiagramEdge =
+    historyCurrent === null
+      ? null
+      : {
+          from: historyCurrent.fromState,
+          read: historyCurrent.step.head,
+        };
+
   return (
     <Panel headingId="sim-heading" title="Simulation">
       {snapshot.halted && (

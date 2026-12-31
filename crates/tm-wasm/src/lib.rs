@@ -79,6 +79,12 @@ fn dot_string(machine: &Machine) -> Result<String> {
     String::from_utf8(buf).map_err(|e| TmError::Init(e.to_string()))
 }
 
+fn dot_with_ids_string(machine: &Machine) -> Result<String> {
+    let mut buf = Vec::new();
+    machine.write_dot_with_ids(&mut buf)?;
+    String::from_utf8(buf).map_err(|e| TmError::Init(e.to_string()))
+}
+
 /// Live machine plus source text for [`WasmMachine::reset`].
 #[wasm_bindgen]
 pub struct WasmMachine {
@@ -132,6 +138,12 @@ impl WasmMachine {
     /// Graphviz DOT for the current machine (initial state + symbol under head).
     pub fn dot(&self) -> std::result::Result<String, JsValue> {
         dot_string(&self.machine).map_err(js_err)
+    }
+
+    /// DOT with stable `id` attributes on states and transitions (for SVG highlighting).
+    #[wasm_bindgen(js_name = dotWithIds)]
+    pub fn dot_with_ids(&self) -> std::result::Result<String, JsValue> {
+        dot_with_ids_string(&self.machine).map_err(js_err)
     }
 
     /// Tape symbols from `left` through `right` inclusive (head-centered UI window).

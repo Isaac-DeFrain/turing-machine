@@ -12,6 +12,8 @@
   --color-head: var(--color-blue-100);
   --color-head-line: var(--color-blue-600);
   --color-error: var(--color-red-700);
+  --color-diagram-current: var(--color-blue-600);
+  --color-diagram-edge: var(--color-orange-600);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,6 +29,8 @@
     --color-head: var(--color-blue-950);
     --color-head-line: var(--color-blue-400);
     --color-error: var(--color-red-400);
+    --color-diagram-current: var(--color-blue-400);
+    --color-diagram-edge: var(--color-orange-400);
   }
 }
 
@@ -38,4 +42,29 @@
   body {
     @apply min-h-screen bg-surface text-ink;
   }
+}
+
+.tm-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.tm-diagram .is-current ellipse {
+  fill: var(--color-head);
+  stroke: var(--color-diagram-current);
+  stroke-width: 2.5;
+}
+
+.tm-diagram .is-last-edge path {
+  stroke: var(--color-diagram-edge);
+  stroke-width: 2;
+}
+
+.tm-diagram .is-last-edge polygon {
+  fill: var(--color-diagram-edge);
+  stroke: var(--color-diagram-edge);
+}
+
+.tm-diagram .is-last-edge text {
+  fill: var(--color-diagram-edge);
 }

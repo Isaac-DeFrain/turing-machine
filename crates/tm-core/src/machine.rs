@@ -318,6 +318,11 @@ impl Machine {
         let head = self.tape.read(self.head);
         crate::dot::write_dot(&self.table, Some(self.state), Some(head), w)
     }
+
+    pub fn write_dot_with_ids(&self, w: impl std::io::Write) -> Result<()> {
+        let head = self.tape.read(self.head);
+        crate::dot::write_dot_with_ids(&self.table, Some(self.state), Some(head), w)
+    }
 }
 
 #[cfg(test)]

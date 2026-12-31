@@ -210,7 +210,9 @@ npm run dev
 npm run build  # static site in web/dist/
 ```
 
-Load `rules.csv` and init via file inputs, or use **Load `binary_add` example** for a one-click demo. **Step** advances the machine; **Reset** restores the initial configuration.
+Load rules and init (or a `.tm` manifest), or use **Load example** for a one-click demo. **Step** advances the machine (**Enter**); **Rewind** undoes the last step (**Shift+Enter**); **Reset** restores the initial configuration.
+
+After load, a **state diagram** is laid out in the browser with `@hpcc-js/wasm-graphviz` from DOT that includes stable `id`s (`tm-state:<state>`, `tm-edge:<from>:<read>`). The current state is highlighted in blue; the transition that produced it is orange.
 
 ## CLI
 

@@ -26,9 +26,9 @@ A cell is either empty (no transition for that `(head, state)` pair) or:
 write|D|nextState
 ```
 
-- `write` — one non-control Unicode character written at the head.
-- `D` — `L` or `R` (move head left or right).
-- `nextState` — state label (same vocabulary as column headers; must not contain `,`).
+- `write` - one non-control Unicode character written at the head.
+- `D` - `L` or `R` (move head left or right).
+- `nextState` - state label (same vocabulary as column headers; must not contain `,`).
 
 Whitespace around cell parts is trimmed. Duplicate head rows, duplicate state column names, or duplicate `(head, state)` transitions are errors.
 
@@ -50,7 +50,8 @@ Both formats deserialize to the same schema. With `-i`, the file extension must 
 | ------- | ----------------- | -------- | ---------------------------------------------------------------------- |
 | `state` | string or integer | yes      | Initial state label (must appear in the rules); `1` is `"1"`.          |
 | `tape`  | string or object  | yes      | Initial tape (see below). Index `0` is always the cell under the head. |
-| `blank` | string (one char) | no       | Default U+0000 (`\0`). Implicit tape cells use this symbol.            |
+
+Implicit tape cells use U+0000 (`\0`) internally. In rules CSV, `_` in the read column or as a write symbol denotes that blank.
 
 **Tape forms** (YAML or JSON):
 
@@ -165,11 +166,11 @@ flowchart LR
   Step --> CLI
 ```
 
-- **Tape**: sparse `i32 → symbol` map; unwritten cells behave as `blank`.
+- **Tape**: sparse `i32 → symbol` map; unwritten cells are blank (U+0000, shown empty in the UI).
 - **Step**: at `(state, symbol under head)`, apply the matching transition: write, move, change state.
 - **Halt**: if no transition is defined for the current `(state, symbol)`, the machine stops.
 
-Tape characters in the init string must appear as read/head symbols in the CSV (except the blank symbol).
+Tape characters in the init string must appear as read/head symbols in the CSV (blank cells are not listed in init).
 
 ## Graphviz DOT
 
@@ -212,7 +213,7 @@ npm run build  # static site in web/dist/
 
 Load rules and init (or a `.tm` manifest), or use **Load example** for a one-click demo. **Step** advances the machine (**Enter**); **Rewind** undoes the last step (**Shift+Enter**); **Reset** restores the initial configuration.
 
-After load, a **state diagram** is laid out in the browser with `@hpcc-js/wasm-graphviz` from DOT that includes stable `id`s (`tm-state:<state>`, `tm-edge:<from>:<read>`). The current state is highlighted in blue; the transition that produced it is orange.
+After load, a **transition diagram** is laid out in the browser with `@hpcc-js/wasm-graphviz` from DOT that includes stable `id`s (`tm-state:<state>`, `tm-edge:<from>:<read>`). The initial state stays green; the current state is cyan; the transition that produced it is orange.
 
 ## CLI
 
@@ -244,7 +245,7 @@ nix build     # packages tm-core only
 nix flake check
 ```
 
-[`justfile`](justfile) recipes: `build`, `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`), `install` (`web/` npm dependencies). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
+[`justfile`](justfile) recipes: `build`, `check` (web `tsc` + `nix flake check --all-systems`), `lint` (Rust + `shellcheck` / `shfmt` on `scripts/`), `test`, `examples` ([`scripts/generate-example-svgs.sh`](scripts/generate-example-svgs.sh) → `examples/<name>/*.dot` and `*.svg`), `install` (`web/` npm dependencies). `nix build` does not install the `tm` binary; use `just build` or Cargo for the CLI.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

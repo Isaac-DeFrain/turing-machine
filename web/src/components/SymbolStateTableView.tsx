@@ -1,6 +1,5 @@
 import { DOT_BLANK_SYMBOL } from "../constants";
 import type { SymbolStateTable } from "../tm/types";
-import { transitionCellNextState } from "../tm/format";
 import { formatTapeSymbol, tapeSymbolsEqual } from "../tm/symbolDisplay";
 
 interface SymbolStateTableViewProps {
@@ -60,9 +59,7 @@ export function SymbolStateTableView({
 
                 return (
                   <td key={colIdx} className={cellClass}>
-                    {cell === null
-                      ? DOT_BLANK_SYMBOL
-                      : transitionCellNextState(cell)}
+                    {cell === null ? DOT_BLANK_SYMBOL : cell}
                   </td>
                 );
               })}

@@ -1,0 +1,47 @@
+.tm-diagram {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.tm-diagram svg {
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.tm-diagram .is-initial ellipse {
+  fill: var(--color-diagram-initial-fill);
+  stroke: var(--color-diagram-initial-stroke);
+  stroke-width: 2;
+}
+
+.tm-diagram .is-current:not(.is-initial) ellipse {
+  fill: var(--color-diagram-current-fill);
+  stroke: var(--color-diagram-current);
+  stroke-width: 2.5;
+}
+
+.tm-diagram g.node text {
+  fill: #000000;
+}
+
+.tm-diagram .is-initial.is-current ellipse {
+  fill: var(--color-diagram-initial-fill);
+  stroke: var(--color-diagram-current);
+  stroke-width: 2.5;
+}
+
+.tm-diagram .is-last-edge path {
+  stroke: var(--color-diagram-edge);
+  stroke-width: 2;
+}
+
+.tm-diagram .is-last-edge polygon {
+  fill: var(--color-diagram-edge);
+  stroke: var(--color-diagram-edge);
+}
+
+.tm-diagram .is-last-edge text {
+  fill: var(--color-diagram-edge);
+}

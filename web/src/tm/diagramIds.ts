@@ -1,20 +1,21 @@
 import { DEFAULT_BLANK_SYMBOL, DOT_BLANK_SYMBOL } from "../constants";
 
-export const DIAGRAM_HEAD_ID = "tm-head";
+export const HEAD_PREFIX = "tm-head";
+export const STATE_PREFIX = "tm-state:";
+export const EDGE_PREFIX = "tm-edge:";
 
 export function diagramStateId(state: string): string {
-  return `tm-state:${state}`;
+  return `${STATE_PREFIX}${state}`;
 }
 
-/** Read symbol segment in `tm-edge:<state>:<read>` ids (matches Rust `sym_id_token`). */
+export function diagramEdgeId(fromState: string, read: string): string {
+  return `${EDGE_PREFIX}${fromState}:${diagramReadIdToken(read)}`;
+}
+
 export function diagramReadIdToken(read: string): string {
   if (read.length === 0 || read === DEFAULT_BLANK_SYMBOL) {
     return DOT_BLANK_SYMBOL;
   }
 
   return read;
-}
-
-export function diagramEdgeId(fromState: string, read: string): string {
-  return `tm-edge:${fromState}:${diagramReadIdToken(read)}`;
 }

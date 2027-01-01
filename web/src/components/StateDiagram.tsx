@@ -1,15 +1,8 @@
 import { useEffect, useRef } from "react";
 
 import { formatTapeSymbol } from "../tm/symbolDisplay";
-import {
-  DIAGRAM_HEAD_ID,
-  diagramEdgeId,
-  diagramStateId,
-} from "../tm/diagramIds";
-import {
-  positionDiagramHeadTopCenter,
-  queryDiagramById,
-} from "../tm/diagramDom";
+import { HEAD_PREFIX, diagramEdgeId, diagramStateId } from "../tm/diagramIds";
+import { queryDiagramById } from "../tm/diagramDom";
 
 export interface DiagramLastEdge {
   from: string;
@@ -27,7 +20,7 @@ interface StateDiagramProps {
 
 function setDiagramHeadLabel(root: HTMLElement, headSymbol: string): void {
   const label = formatTapeSymbol(headSymbol);
-  const headGroup = queryDiagramById(root, DIAGRAM_HEAD_ID);
+  const headGroup = queryDiagramById(root, HEAD_PREFIX);
   const text = headGroup?.querySelector("text");
   if (text) {
     text.textContent = label.length > 0 ? label : "\u00a0";
@@ -65,7 +58,6 @@ function applyDiagramHighlights(
   }
 
   setDiagramHeadLabel(root, headSymbol);
-  positionDiagramHeadTopCenter(root);
 }
 
 export function StateDiagram({
@@ -117,7 +109,7 @@ export function StateDiagram({
     <div
       ref={containerRef}
       className="tm-diagram"
-      aria-label="Transition diagram"
+      aria-label="Transition state diagram"
     />
   );
 }

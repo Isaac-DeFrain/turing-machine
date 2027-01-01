@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./diagram.css";
 
 @theme {
   --color-surface: var(--color-zinc-100);
@@ -8,7 +9,12 @@
   --color-line: var(--color-zinc-300);
   --color-accent: var(--color-blue-600);
   --color-accent-hover: var(--color-blue-700);
+  --color-danger: var(--color-red-600);
+  --color-danger-hover: var(--color-red-700);
+  --color-success: var(--color-green-500);
+  --color-success-hover: var(--color-green-600);
   --color-halted: var(--color-red-700);
+  --color-halt-alert: var(--color-amber-700);
   --color-head: var(--color-blue-100);
   --color-head-line: var(--color-blue-600);
   --color-error: var(--color-red-700);
@@ -28,7 +34,12 @@
     --color-line: var(--color-zinc-700);
     --color-accent: var(--color-blue-500);
     --color-accent-hover: var(--color-blue-400);
+    --color-danger: var(--color-red-500);
+    --color-danger-hover: var(--color-red-400);
+    --color-success: var(--color-green-400);
+    --color-success-hover: var(--color-green-300);
     --color-halted: var(--color-red-700);
+    --color-halt-alert: var(--color-amber-400);
     --color-head: var(--color-blue-950);
     --color-head-line: var(--color-blue-400);
     --color-error: var(--color-red-400);
@@ -46,52 +57,4 @@
   body {
     @apply min-h-screen bg-surface text-ink;
   }
-}
-
-.tm-diagram {
-  display: flex;
-  justify-content: center;
-  overflow-x: auto;
-}
-
-.tm-diagram svg {
-  max-width: 100%;
-  height: auto;
-  flex-shrink: 0;
-}
-
-.tm-diagram .is-initial ellipse {
-  fill: var(--color-diagram-initial-fill);
-  stroke: var(--color-diagram-initial-stroke);
-  stroke-width: 2;
-}
-
-.tm-diagram .is-current:not(.is-initial) ellipse {
-  fill: var(--color-diagram-current-fill);
-  stroke: var(--color-diagram-current);
-  stroke-width: 2.5;
-}
-
-.tm-diagram g.node text {
-  fill: #000000;
-}
-
-.tm-diagram .is-initial.is-current ellipse {
-  fill: var(--color-diagram-initial-fill);
-  stroke: var(--color-diagram-current);
-  stroke-width: 2.5;
-}
-
-.tm-diagram .is-last-edge path {
-  stroke: var(--color-diagram-edge);
-  stroke-width: 2;
-}
-
-.tm-diagram .is-last-edge polygon {
-  fill: var(--color-diagram-edge);
-  stroke: var(--color-diagram-edge);
-}
-
-.tm-diagram .is-last-edge text {
-  fill: var(--color-diagram-edge);
 }

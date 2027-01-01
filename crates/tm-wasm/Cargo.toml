@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "WASM API for tm-core (browser bindings)"
+repository = "https://github.com/Isaac-DeFrain/turing-machine"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -215,16 +215,16 @@ From `nix develop` (provides `nodejs`, `lld` / `wasm-ld`, and `wasm-pack`):
 ```bash
 just install     # npm install in web/
 just wasm        # wasm-pack output → web/pkg/
-just web-dev     # WASM + Vite dev server
+just web-dev     # initial WASM build, then Vite (+ cargo-watch rebuilds web/pkg/ on Rust edits)
 just web-build   # static site in web/dist/
 just web-preview # vite web/ preview
 ```
 
-Load rules and init, or choose a **machine folder** containing one `.tm` manifest and the files it references (e.g. `examples/busy_beaver_3/`), or use **Load example** for a one-click demo. **Step** advances the machine (**Enter**); **Rewind** undoes the last step (**Shift+Enter**); **Reset** restores the initial configuration.
+Load rules and init, or choose a **machine folder** containing one `.tm` manifest and the files it references (e.g. `examples/busy_beaver_3/`), or use **Load example** for a one-click demo. While a simulation is running, collapsing the load panel (**Hide**) keeps **Load example** visible so you can switch bundled demos; **Show** still exposes every load option. **Play** / **Pause** runs forward at `STEPS_PER_SEC` (default 4; **Space**); **Rewind** / **Pause** runs backward at the same rate (**Shift+Space**); **Step** advances once (**Enter**); **Back** undoes one step (**Shift+Enter**); **Reset** restores the initial configuration. Playback stops on halt, error, rewind, or reset.
 
-The **symbol state table** lists the rules grid: rows are tape symbols under the head, columns are states, cells show the next state. The active `(head symbol, current state)` cell is highlighted while you step or rewind.
+The **symbol state table** mirrors the rules CSV: rows are tape symbols under the head, columns are states, cells show `write|D|nextState` with `D` as `L` or `R` (empty cells mean no transition). The active `(head symbol, current state)` cell is highlighted while you step or rewind.
 
-The **transition diagram** is laid out in the browser from `WasmMachine::dotWithIds()` via `@hpcc-js/wasm-graphviz`. Stable DOT `id`s drive CSS highlighting: initial state (green), current state (cyan), last applied transition (orange), and the symbol under the head (top center).
+The **transition diagram** is laid out in the browser from `WasmMachine::dotWithIds()` via `@hpcc-js/wasm-graphviz` (same DOT as `tm dot`; checked-in `examples/*/*.svg` use the CLI Graphviz binary). Stable DOT `id`s drive CSS highlighting: initial state (green), current state (cyan), last applied transition (orange), and the symbol under the head in the small box at `{ rank=min }`.
 
 ## CLI
 

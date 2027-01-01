@@ -16,7 +16,7 @@ todos:
     status: completed
   - id: web-ui
     content: "Vite TS app: file load, tape view, play/pause, STEPS_PER_SEC, Graphviz SVG tab"
-    status: in_progress
+    status: completed
   - id: ci-optional
     content: GitHub Actions rustfmt/clippy/test (optional; Nix flake check exists today)
     status: pending
@@ -34,10 +34,10 @@ isProject: false
 | **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`). |
 | **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                           |
 | **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                |
-| **tm-wasm / web**  | Partial  | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) UI (step, tape, load paths, live state diagram); play/pause still open.       |
+| **tm-wasm / web**  | **Done** | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) UI (step, play/pause, tape, manifests, diagram, symbol state table).         |
 | **Docs / tooling** | Partial  | README + [`justfile`](justfile) (`web`, `web-dev`); [`flake.nix`](flake.nix) adds `nodejs` + `wasm-pack`; no GitHub Actions yet.          |
 
-**Next slice:** Phase 4 — play/pause + `STEPS_PER_SEC`; diagram highlighting shipped inline in Simulation panel.
+**Next slice:** Phase 5 polish (persistence, trace export); phase 4 play/pause + diagram complete.
 
 ## Goals
 
@@ -169,7 +169,7 @@ Binary [`crates/tm-cli/src/main.rs`](crates/tm-cli/src/main.rs) using `clap`:
 
 - ~~**Diagram**: client-side Graphviz from `WasmMachine::dotWithIds()`; highlight current state (blue) and last edge (`tm-edge:<from>:<read>`, orange) via CSS on stable DOT `id`s.~~ **Done** ([`StateDiagram`](web/src/components/StateDiagram.tsx), [`write_dot_with_ids`](crates/tm-core/src/dot.rs)).
 
-- **Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.
+- ~~**Controls**: Play/Pause, `STEPS_PER_SEC` (default `4`), optional max-steps guard.~~ **Done** ([`STEPS_PER_SEC`](web/src/constants.ts), [`useMachineSimulation`](web/src/hooks/useMachineSimulation.ts)); optional max-steps guard still open.
 
 **Animation loop**:
 
@@ -238,7 +238,7 @@ Do in order; check off in this file as items land.
 | **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                |
 | **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                |
 | **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **Done** (phase 4 next) |
-| **4**          | Play/pause + `STEPS_PER_SEC`; WASM Graphviz diagram with step highlighting       | Partial (diagram done)  |
+| **4**          | Play/pause + `STEPS_PER_SEC`; WASM Graphviz diagram with step highlighting       | **Done** (max-steps UI optional) |
 | **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started             |
 
 ## Tooling and quality

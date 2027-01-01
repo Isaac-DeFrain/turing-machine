@@ -18,8 +18,8 @@
   --color-head: var(--color-blue-100);
   --color-head-line: var(--color-blue-600);
   --color-error: var(--color-red-700);
-  --color-diagram-initial-fill: #dcfce7;
-  --color-diagram-initial-stroke: #16a34a;
+  --color-diagram-initial-fill: var(--color-green-100);
+  --color-diagram-initial-stroke: var(--color-green-600);
   --color-diagram-current-fill: var(--color-cyan-100);
   --color-diagram-current: var(--color-cyan-600);
   --color-diagram-edge: var(--color-orange-600);

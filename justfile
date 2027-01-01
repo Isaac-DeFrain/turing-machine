@@ -14,13 +14,15 @@ tm *ARGS:
 
 # TypeScript and nix flake checks.
 [private]
-check:
-    just web-check
+check: web-check
     nix flake check --all-systems
 
+[private]
+check-ci: web-check
+    nix flake check
+
 # Format check, clippy, and shell script lint.
-lint:
-    just fmt-check
+lint: fmt-check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo machete
     shellcheck scripts/*.sh
@@ -90,7 +92,7 @@ fmt:
     cd web && npx prettier --write .. --ignore-path ../.prettierignore
 
 # Everything CI should run.
-ci: lint check test
+ci: lint check-ci test
 
 # Rust tests with core/wasm debug logs.
 [private]

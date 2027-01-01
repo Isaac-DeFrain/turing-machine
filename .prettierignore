@@ -3,6 +3,7 @@
 /web/dist/
 /web/node_modules/
 /web/pkg/
+/crates/tm-wasm/web/
 /examples/**/*.svg
 /examples/**/*.dot
 /Cargo.lock

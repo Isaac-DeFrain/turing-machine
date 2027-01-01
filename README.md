@@ -245,12 +245,16 @@ After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/relea
 
 ## Development
 
+[![CI](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml)
+
 With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
 
 ```bash
 nix develop
 just
 ```
+
+`just ci` runs format checks, Clippy, `cargo machete`, shell lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` and `just wasm` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

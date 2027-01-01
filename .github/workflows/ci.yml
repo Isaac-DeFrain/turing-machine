@@ -1,0 +1,31 @@
+# Matches `just ci` from the Nix dev shell (lint, flake check, Rust + web tests).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v19
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+      - name: Node dependencies
+        run: nix develop -c just install
+
+      - name: WASM bindings for web
+        run: nix develop -c just wasm
+
+      - name: Lint, check, and test
+        run: nix develop -c just ci

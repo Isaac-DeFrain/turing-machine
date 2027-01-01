@@ -13,6 +13,7 @@ tm *ARGS:
     ./scripts/exec-tm.sh debug {{ ARGS }}
 
 # TypeScript and nix flake checks.
+[private]
 check:
     just web-check
     nix flake check --all-systems
@@ -30,14 +31,17 @@ test:
     just web-test
 
 # Typecheck `web/` (no emit).
+[private]
 web-check:
     cd web && npx tsc -b
 
 # Vitest for `web/`.
+[private]
 web-test:
     cd web && npx vitest run
 
 # WASM bindings for the browser (`web/pkg/`).
+[private]
 wasm:
     rustup target add wasm32-unknown-unknown
     wasm-pack build crates/tm-wasm --target web --out-dir ../../web/pkg
@@ -51,22 +55,27 @@ web-dev: wasm install
     ./scripts/web-dev.sh
 
 # Production static site in `web/dist/`.
+[private]
 web-build: web-check
     cd web && npx vite build
 
 # Preview production build from `web/dist/`.
+[private]
 web-preview:
     cd web && npx vite preview
 
 # Vitest in watch mode.
+[private]
 web-test-watch:
     cd web && npx vitest
 
 # Check Prettier (web, README, plan docs).
+[private]
 web-fmt-check:
     cd web && npx prettier --check .. --ignore-path ../.prettierignore
 
 # Verify formatters without writing (just, Rust, shell, Prettier).
+[private]
 fmt-check:
     just --unstable --fmt --check
     cargo fmt --all -- --check
@@ -84,19 +93,20 @@ fmt:
 ci: lint check test
 
 # Rust tests with core/wasm debug logs.
+[private]
 test-debug:
     RUST_LOG=tm_core=debug,tm_wasm=debug cargo test --workspace -- --nocapture
 
 # Run the CLI against an example machine.
-run name="busy_beaver_3" *args:
-    RUST_LOG=tm_core=debug,tm_wasm=debug cargo run -p tm-cli -- run -f examples/{{ name }}/{{ name }}.tm {{ args }}
+# run name="busy_beaver_3" *args:
+#     RUST_LOG=tm_core=debug,tm_wasm=debug cargo run -p tm-cli -- run -f examples/{{ name }}/{{ name }}.tm {{ args }}
 
 # Graphviz DOT + SVG beside each machine under `examples/<name>/`.
 examples:
     ./scripts/generate-example-svgs.sh
 
-# Validate every bundled .tm manifest.
-validate-examples:
+# Validate every bundled example.
+validate:
     ./scripts/validate-example-manifests.sh
 
 # Remove build outputs.

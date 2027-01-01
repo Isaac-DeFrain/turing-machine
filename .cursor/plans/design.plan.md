@@ -19,7 +19,7 @@ todos:
     status: completed
   - id: ci-optional
     content: GitHub Actions rustfmt/clippy/test (optional; Nix flake check exists today)
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -27,15 +27,15 @@ isProject: false
 
 ## Status snapshot (2025-12-28)
 
-| Area               | State    | Notes                                                                                                                                     |
-| ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 1**        | **Done** | Core, DOT, workspace crates, README, `examples/binary_add` + `rule_110`.                                                                  |
-| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in diagrams beside each [`examples/`](examples/) machine in README.        |
-| **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`). |
-| **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                           |
-| **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                |
-| **tm-wasm / web**  | **Done** | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) UI (step, play/pause, tape, manifests, diagram, symbol state table).         |
-| **Docs / tooling** | Partial  | README + [`justfile`](justfile) (`web`, `web-dev`); [`flake.nix`](flake.nix) adds `nodejs` + `wasm-pack`; no GitHub Actions yet.          |
+| Area               | State    | Notes                                                                                                                                               |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 1**        | **Done** | Core, DOT, workspace crates, README, `examples/binary_add` + `rule_110`.                                                                            |
+| **Phase 2**        | **Done** | `tm-cli` validate/dot/run; `--svg` via Graphviz `dot`; checked-in diagrams beside each [`examples/`](examples/) machine in README.                  |
+| **Workspace**      | Done     | [`tm-core`](crates/tm-core/), [`tm-cli`](crates/tm-cli/), [`tm-wasm`](crates/tm-wasm/), [`web/`](web/) (Vite; WASM pkg under `web/pkg/`).           |
+| **tm-core**        | Done     | CSV, init, tape repeats, `Machine::step` / `snapshot`, [`dot.rs`](crates/tm-core/src/dot.rs), proptest helpers.                                     |
+| **tm-cli**         | Done     | `-d` / `-r`+`-i`; `dot -o DIR [--svg]` writes `DIR/{stem}.dot` (+ `.svg`).                                                                          |
+| **tm-wasm / web**  | **Done** | [`WasmMachine`](crates/tm-wasm/src/lib.rs) + [`web/`](web/) UI (step, play/pause, tape, manifests, diagram, symbol state table).                    |
+| **Docs / tooling** | Done     | README + [`justfile`](justfile) (`ci`, `web-dev`); [`flake.nix`](flake.nix); [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `just ci`. |
 
 **Next slice:** Phase 5 polish (persistence, trace export); phase 4 play/pause + diagram complete.
 
@@ -233,13 +233,13 @@ Do in order; check off in this file as items land.
 
 ## Incremental delivery
 
-| Phase          | Deliverable                                                                      | Status                  |
-| -------------- | -------------------------------------------------------------------------------- | ----------------------- |
-| **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                |
-| **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                |
-| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **Done** (phase 4 next) |
+| Phase          | Deliverable                                                                      | Status                           |
+| -------------- | -------------------------------------------------------------------------------- | -------------------------------- |
+| **1**          | `tm-core` parse + step + tests; example CSV + init YAML/JSON; README format spec | **Done**                         |
+| **2**          | `tm-cli` validate/dot/run; diagram export + README SVGs                          | **Done**                         |
+| **3**          | `tm-wasm` + minimal web loader, manual step, tape render                         | **Done** (phase 4 next)          |
 | **4**          | Play/pause + `STEPS_PER_SEC`; WASM Graphviz diagram with step highlighting       | **Done** (max-steps UI optional) |
-| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started             |
+| **5** (polish) | URL hash or localStorage for last files; keyboard shortcuts; export run trace    | Not started                      |
 
 ## Tooling and quality
 

@@ -1,6 +1,9 @@
 # turing-machine
 
-[![CI](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml)
+[![ci](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml)
+[![pages](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/deploy-pages.yml)
+
+**Live demo:** [isaac-defrain.github.io/turing-machine/](https://isaac-defrain.github.io/turing-machine/)
 
 ![ui](/public/screenshot.png)
 
@@ -217,11 +220,17 @@ cargo run -p tm-cli -- dot -r examples/binary_add/rules.csv -i examples/binary_a
 From `nix develop` (provides `nodejs`, `lld` / `wasm-ld`, and `wasm-pack`):
 
 ```bash
-just install     # npm install in web/
-just wasm        # wasm-pack output → web/pkg/
-just web-dev     # initial WASM build, then Vite (+ cargo-watch rebuilds web/pkg/ on Rust edits)
-just web-build   # static site in web/dist/
-just web-preview # vite web/ preview
+just install      # npm install in web/
+just web-dev      # initial WASM build, then Vite (+ cargo-watch rebuilds web/pkg/ on Rust edits)
+just web-release  # WASM + static site in web/dist/ (see BASE_PATH below)
+just web-preview  # vite preview of web/dist/
+```
+
+For a local build that matches GitHub Pages, set the Vite base path before `web-release`:
+
+```bash
+BASE_PATH=/turing-machine/ just web-release
+just web-preview
 ```
 
 Load rules and init, or choose a **machine folder** containing one `.tm` manifest and the files it references (e.g. `examples/busy_beaver_3/`), or use **Load example** for a one-click demo. While a simulation is running, collapsing the load panel (**Hide**) keeps **Load example** visible so you can switch bundled demos; **Show** still exposes every load option. **Play** / **Pause** runs forward at `STEPS_PER_SEC` (default 4; **Space**); **Rewind** / **Pause** runs backward at the same rate (**Shift+Space**); **Step** advances once (**Enter**); **Back** undoes one step (**Shift+Enter**); **Reset** restores the initial configuration. Playback stops on halt, error, rewind, or reset.
@@ -253,6 +262,8 @@ just
 ```
 
 `just ci` runs format checks, Clippy, `cargo machete`, shell lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` and `just wasm` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+Pushes to `main` deploy the browser UI to GitHub Pages via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml). One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 Without Nix, install [just](https://github.com/casey/just) and Graphviz `dot` yourself, then the same `just` commands work from the repo root.
 

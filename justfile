@@ -61,6 +61,10 @@ web-dev: wasm install
 web-build: web-check
     cd web && npx vite build
 
+# WASM + production build. Set `BASE_PATH=/turing-machine/` for GitHub Pages.
+[private]
+web-release: wasm web-build
+
 # Preview production build from `web/dist/`.
 [private]
 web-preview:

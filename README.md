@@ -1,6 +1,6 @@
 # turing-machine
 
-<!-- TODO: ci badges -->
+[![CI](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml)
 
 ![ui](/public/screenshot.png)
 
@@ -244,8 +244,6 @@ cargo run -p tm-cli -- validate -r examples/binary_add/rules.csv -i examples/bin
 After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/release/tm` with `--release`).
 
 ## Development
-
-[![CI](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml/badge.svg)](https://github.com/Isaac-DeFrain/turing-machine/actions/workflows/ci.yml)
 
 With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
 

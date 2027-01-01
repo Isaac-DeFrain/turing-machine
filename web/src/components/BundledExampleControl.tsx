@@ -5,15 +5,19 @@ import {
   DEFAULT_BUNDLED_EXAMPLE_ID,
 } from "../tm/bundledExamples";
 
-import { Button } from "./Button";
+import { LOAD_EXAMPLE_INFO } from "../constants/loadHelp";
+
+import { HoverInfoButton } from "./HoverInfoButton";
 
 interface BundledExampleControlProps {
   disabled: boolean;
+  showLabel?: boolean;
   onLoad: (exampleId: string) => void;
 }
 
 export function BundledExampleControl({
   disabled,
+  showLabel = true,
   onLoad,
 }: BundledExampleControlProps) {
   const [selectedExampleId, setSelectedExampleId] = useState(
@@ -22,10 +26,10 @@ export function BundledExampleControl({
 
   return (
     <label className="flex w-full min-w-0 flex-col gap-1.5 text-sm">
-      <span className="pl-2 font-medium">Bundled example</span>
-      <div className="flex overflow-hidden rounded-md border border-line">
+      {showLabel ? <span className="pl-2 font-medium">Examples</span> : null}
+      <div className="flex rounded-md border border-line">
         <select
-          className="min-w-0 flex-1 border-0 bg-surface px-2.5 py-1.5 font-mono text-[0.9em] outline-none disabled:opacity-55"
+          className="min-w-0 flex-1 rounded-l-md border-0 bg-surface px-2.5 py-1.5 font-mono text-[0.9em] outline-none disabled:opacity-60"
           disabled={disabled}
           value={selectedExampleId}
           onChange={(e) => {
@@ -38,16 +42,17 @@ export function BundledExampleControl({
             </option>
           ))}
         </select>
-        <Button
-          variant="secondary"
-          className="shrink-0 rounded-none border-0 border-l border-line"
+        <HoverInfoButton
+          info={LOAD_EXAMPLE_INFO}
+          variant="step"
+          className="shrink-0 rounded-l-none rounded-r-md border-0 border-l border-line"
           disabled={disabled}
           onClick={() => {
             onLoad(selectedExampleId);
           }}
         >
           Load example
-        </Button>
+        </HoverInfoButton>
       </div>
     </label>
   );

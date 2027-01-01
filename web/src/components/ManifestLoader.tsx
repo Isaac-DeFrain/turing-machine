@@ -2,11 +2,17 @@ import { initFormatFromFilename, isRulesCsvFilename } from "../tm/format";
 import type { ManifestBundleUpload } from "../tm/tmLoad";
 import { filePathFromFile, uploadBasename } from "../tm/tmLoad";
 
-import { Button } from "./Button";
+import {
+  INITIALIZE_PAIR_INFO,
+  INITIALIZE_TM_INFO,
+} from "../constants/loadHelp";
+
+import { HoverInfoButton } from "./HoverInfoButton";
 
 interface ManifestLoaderProps {
   wasmReady: boolean;
-  canInitialize: boolean;
+  canInitializeTm: boolean;
+  canInitializePair: boolean;
   loadTmBundle: (fileList: FileList) => Promise<ManifestBundleUpload>;
   onRulesFile: (text: string, path: string) => void;
   onInitFile: (text: string, format: "yaml" | "json", path: string) => void;
@@ -16,11 +22,14 @@ interface ManifestLoaderProps {
     path: string,
     files: Record<string, string>,
   ) => void;
-  loadFromFiles: () => void;
+  onInitializeTm: () => void;
+  onInitializePair: () => void;
+  pairFileInputsKey: number;
 }
 
 interface ManifestTmLoaderProps {
   wasmReady: boolean;
+  canInitialize: boolean;
   loadTmBundle: (fileList: FileList) => Promise<ManifestBundleUpload>;
   onInitFileError: (message: string) => void;
   onTmBundleLoaded: (
@@ -28,6 +37,7 @@ interface ManifestTmLoaderProps {
     path: string,
     files: Record<string, string>,
   ) => void;
+  onInitialize: () => void;
 }
 
 interface ManifestRulesLoaderProps {
@@ -44,29 +54,42 @@ interface ManifestInitLoaderProps {
 
 interface ManifestInitRulesLoaderProps {
   wasmReady: boolean;
+  canInitialize: boolean;
+  pairFileInputsKey: number;
   onRulesFile: (text: string, path: string) => void;
   onInitFile: (text: string, format: "yaml" | "json", path: string) => void;
   onInitFileError: (message: string) => void;
+  onInitialize: () => void;
 }
 
 const FILE_LABEL_CLASSES = "flex w-full flex-col gap-1.5 pl-2 text-sm";
-const COLUMN = "flex min-w-0 flex-col gap-3 px-4 sm:px-8";
+const SECTION = "flex h-full min-w-0 flex-col gap-3 py-6";
+const SECTION_BODY = "flex flex-1 flex-col gap-4";
+const INITIALIZE_ROW = "mt-auto flex justify-start pl-2";
+const COLUMN_DIVIDER =
+  "hidden w-px shrink-0 self-center bg-line sm:block sm:h-[calc(100%-3rem)]";
 
 function ManifestTmLoader({
   wasmReady,
+  canInitialize,
   loadTmBundle,
   onInitFileError,
   onTmBundleLoaded,
+  onInitialize,
 }: ManifestTmLoaderProps) {
   return (
-    <section className={COLUMN} aria-labelledby="load-tm-heading">
+    <section
+      className={`${SECTION} sm:pl-12`}
+      aria-labelledby="load-tm-heading"
+    >
       <h3 id="load-tm-heading" className="pl-2 text-sm font-medium">
-        Machine folder
+        Machine
       </h3>
-      <div className="flex flex-col gap-4">
+      <div className={SECTION_BODY}>
         <label className={FILE_LABEL_CLASSES}>
           <input
             type="file"
+            accept=".tm"
             webkitdirectory=""
             multiple
             disabled={!wasmReady}
@@ -90,6 +113,15 @@ function ManifestTmLoader({
             }}
           />
         </label>
+        <div className={INITIALIZE_ROW}>
+          <HoverInfoButton
+            info={INITIALIZE_TM_INFO}
+            disabled={!canInitialize}
+            onClick={onInitialize}
+          >
+            Initialize
+          </HoverInfoButton>
+        </div>
       </div>
     </section>
   );
@@ -158,19 +190,22 @@ function ManifestInitLoader({
 
 function ManifestInitRulesLoader({
   wasmReady,
+  canInitialize,
+  pairFileInputsKey,
   onRulesFile,
   onInitFile,
   onInitFileError,
+  onInitialize,
 }: ManifestInitRulesLoaderProps) {
   return (
     <section
-      className={`${COLUMN} border-t border-line pt-6 sm:border-t-0 sm:pt-0`}
+      className={`${SECTION} sm:pl-12`}
       aria-labelledby="load-pair-heading"
     >
       <h3 id="load-pair-heading" className="pl-2 text-sm font-medium">
         Rules and init
       </h3>
-      <div className="flex flex-col gap-4">
+      <div key={pairFileInputsKey} className={SECTION_BODY}>
         <ManifestRulesLoader
           wasmReady={wasmReady}
           onInitFileError={onInitFileError}
@@ -181,6 +216,15 @@ function ManifestInitRulesLoader({
           onInitFileError={onInitFileError}
           onInitFile={onInitFile}
         />
+        <div className={INITIALIZE_ROW}>
+          <HoverInfoButton
+            info={INITIALIZE_PAIR_INFO}
+            disabled={!canInitialize}
+            onClick={onInitialize}
+          >
+            Initialize
+          </HoverInfoButton>
+        </div>
       </div>
     </section>
   );
@@ -188,36 +232,38 @@ function ManifestInitRulesLoader({
 
 export function ManifestLoader({
   wasmReady,
-  canInitialize,
+  canInitializeTm,
+  canInitializePair,
   loadTmBundle,
   onRulesFile,
   onInitFile,
   onInitFileError,
   onTmBundleLoaded,
-  loadFromFiles,
+  onInitializeTm,
+  onInitializePair,
+  pairFileInputsKey,
 }: ManifestLoaderProps) {
   return (
-    <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-      <div className="min-w-0 flex-1">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-line">
-          <ManifestTmLoader
-            wasmReady={wasmReady}
-            loadTmBundle={loadTmBundle}
-            onInitFileError={onInitFileError}
-            onTmBundleLoaded={onTmBundleLoaded}
-          />
-          <ManifestInitRulesLoader
-            wasmReady={wasmReady}
-            onRulesFile={onRulesFile}
-            onInitFile={onInitFile}
-            onInitFileError={onInitFileError}
-          />
-        </div>
-      </div>
-      <div className="flex shrink-0 justify-center sm:justify-end sm:px-4">
-        <Button disabled={!canInitialize} onClick={loadFromFiles}>
-          Initialize
-        </Button>
+    <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-stretch sm:gap-0">
+        <ManifestTmLoader
+          wasmReady={wasmReady}
+          canInitialize={canInitializeTm}
+          loadTmBundle={loadTmBundle}
+          onInitFileError={onInitFileError}
+          onTmBundleLoaded={onTmBundleLoaded}
+          onInitialize={onInitializeTm}
+        />
+        <div aria-hidden className={COLUMN_DIVIDER} />
+        <ManifestInitRulesLoader
+          wasmReady={wasmReady}
+          canInitialize={canInitializePair}
+          pairFileInputsKey={pairFileInputsKey}
+          onRulesFile={onRulesFile}
+          onInitFile={onInitFile}
+          onInitFileError={onInitFileError}
+          onInitialize={onInitializePair}
+        />
       </div>
     </div>
   );

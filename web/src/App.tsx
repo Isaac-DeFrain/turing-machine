@@ -1,3 +1,5 @@
+import { useCallback, useState } from "react";
+
 import { Banner } from "./components/Banner";
 import { LoadPanel } from "./components/LoadPanel";
 import { SimulationPanel } from "./components/SimulationPanel";
@@ -9,28 +11,41 @@ import { useWasmBoot } from "./hooks/useWasmBoot";
 export function App() {
   const { ready: wasmReady, bootError } = useWasmBoot();
   const simulation = useMachineSimulation();
+  const [loadPanelOpen, setLoadPanelOpen] = useState(true);
+  const collapseLoadPanel = useCallback(() => {
+    setLoadPanelOpen(false);
+  }, []);
   const load = useMachineLoad({
     wasmReady,
     bindMachine: simulation.bindMachine,
     clearSimulationView: simulation.clearViewState,
+    onMachineLoaded: collapseLoadPanel,
   });
 
   useSimulationKeyboard({
     active: simulation.active,
     canStep: simulation.canStep,
     canRewind: simulation.active && simulation.canRewind,
-    onStep: simulation.handleStep,
-    onRewind: simulation.handleRewind,
+    playing: simulation.playing,
+    unwinding: simulation.unwinding,
+    onStep: () => simulation.handleStep(),
+    onRewind: () => simulation.handleRewind(),
+    onPlayPause: simulation.handlePlayPause,
+    onUnwindPlayPause: simulation.handleUnwindPlayPause,
   });
 
   return (
     <div className="mx-auto max-w-[52rem] px-4 pt-6 pb-12">
       <Banner />
       <LoadPanel
+        open={loadPanelOpen}
+        onOpenChange={setLoadPanelOpen}
+        simulating={simulation.active}
         wasmReady={wasmReady}
         bootError={bootError}
         error={load.loadError}
-        canInitialize={load.canInitialize}
+        canInitializeTm={load.canInitializeTm}
+        canInitializePair={load.canInitializePair}
         exampleEnabled={wasmReady && !bootError}
         loadTmBundle={load.loadTmBundle}
         onRulesFile={load.onRulesFile}
@@ -38,7 +53,9 @@ export function App() {
         onInitFileError={load.onInitFileError}
         onTmBundleLoaded={load.onTmBundleLoaded}
         onLoadExample={load.loadExample}
-        loadFromFiles={load.loadFromFiles}
+        onInitializeTm={load.loadFromTmBundle}
+        onInitializePair={load.loadFromPair}
+        pairFileInputsKey={load.pairFileInputsKey}
       />
       {simulation.active &&
         simulation.snapshot &&
@@ -53,9 +70,18 @@ export function App() {
             diagramDot={simulation.diagramDot}
             diagramInitialState={simulation.diagramInitialState}
             canRewind={simulation.canRewind}
+            canStep={simulation.canStep}
+            playing={simulation.playing}
+            unwinding={simulation.unwinding}
+            activityFlashLabel={simulation.activityFlashLabel}
+            activityFlashVisible={simulation.activityFlashVisible}
+            activityFlashPulse={simulation.activityFlashPulse}
+            activityFlashFadeMs={simulation.activityFlashFadeMs}
             renderWindow={simulation.renderWindow}
-            onStep={simulation.handleStep}
-            onRewind={simulation.handleRewind}
+            onStep={() => simulation.handleStep()}
+            onPlayPause={simulation.handlePlayPause}
+            onUnwindPause={simulation.handleUnwindPlayPause}
+            onRewind={() => simulation.handleRewind()}
             onReset={simulation.handleReset}
             onRewindTo={simulation.handleRewindTo}
           />

@@ -3,12 +3,14 @@ import { type ReactNode, useId, useState } from "react";
 interface CollapsibleSectionProps {
   title: string;
   defaultOpen?: boolean;
+  className?: string;
   children: ReactNode;
 }
 
 export function CollapsibleSection({
   title,
   defaultOpen = true,
+  className = "",
   children,
 }: CollapsibleSectionProps) {
   const [open, setOpen] = useState(defaultOpen);
@@ -16,7 +18,10 @@ export function CollapsibleSection({
   const panelId = useId();
 
   return (
-    <section className="mt-5" aria-labelledby={headingId}>
+    <section
+      className={`mt-5 border-t border-line pt-5 ${className}`.trim()}
+      aria-labelledby={headingId}
+    >
       <h3 id={headingId} className="mb-2">
         <button
           type="button"

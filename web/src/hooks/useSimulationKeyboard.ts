@@ -16,20 +16,45 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable;
 }
 
+/**
+ * Runs a shortcut handler after suppressing the browser’s default key action.
+ *
+ * @param stopPropagation When true, also stops bubbling (e.g. Space on a focused button).
+ */
+function preventDefaultThen(
+  event: KeyboardEvent,
+  action: () => void,
+  stopPropagation = false,
+): void {
+  event.preventDefault();
+  if (stopPropagation) {
+    event.stopPropagation();
+  }
+  action();
+}
+
 interface UseSimulationKeyboardOptions {
   active: boolean;
   canStep: boolean;
   canRewind: boolean;
+  playing: boolean;
+  unwinding: boolean;
   onStep: () => void;
   onRewind: () => void;
+  onPlayPause: () => void;
+  onUnwindPlayPause: () => void;
 }
 
 export function useSimulationKeyboard({
   active,
   canStep,
   canRewind,
+  playing,
+  unwinding,
   onStep,
   onRewind,
+  onPlayPause,
+  onUnwindPlayPause,
 }: UseSimulationKeyboardOptions): void {
   useEffect(() => {
     if (!active) {
@@ -37,7 +62,7 @@ export function useSimulationKeyboard({
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.isComposing) {
+      if (event.isComposing) {
         return;
       }
 
@@ -45,12 +70,38 @@ export function useSimulationKeyboard({
         return;
       }
 
+      if (event.key === " " || event.code === "Space") {
+        if (event.repeat) {
+          return;
+        }
+
+        if (event.shiftKey) {
+          if (!unwinding && !canRewind) {
+            return;
+          }
+
+          preventDefaultThen(event, onUnwindPlayPause, true);
+          return;
+        }
+
+        if (!playing && !canStep) {
+          return;
+        }
+
+        preventDefaultThen(event, onPlayPause, true);
+        return;
+      }
+
+      if (event.key !== "Enter") {
+        return;
+      }
+
       if (event.shiftKey) {
         if (!canRewind) {
           return;
         }
-        event.preventDefault();
-        onRewind();
+
+        preventDefaultThen(event, onRewind);
         return;
       }
 
@@ -58,11 +109,21 @@ export function useSimulationKeyboard({
         return;
       }
 
-      event.preventDefault();
-      onStep();
+      preventDefaultThen(event, onStep);
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, canStep, canRewind, onStep, onRewind]);
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [
+    active,
+    canStep,
+    canRewind,
+    playing,
+    unwinding,
+    onStep,
+    onRewind,
+    onPlayPause,
+    onUnwindPlayPause,
+  ]);
 }

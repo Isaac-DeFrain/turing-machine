@@ -1,5 +1,9 @@
 # turing-machine
 
+<!-- TODO: ci badges -->
+
+![ui](/public/screenshot.png)
+
 Deterministic single-tape Turing machine simulator:
 
 - transition rules `.csv`

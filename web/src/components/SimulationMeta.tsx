@@ -51,12 +51,12 @@ export function SimulationMeta({
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-3">
         <MetaItem label="State" value={snapshot.state} />
         <MetaItem label="Last move" value={formatLastMove(historyCurrent)} />
-        <MetaItem label="Step count" value={snapshot.step_count} />
-        <MetaItem label="Head index" value={snapshot.head} />
         <MetaItem
           label="Head read"
           value={formatTapeSymbol(headSymbol) || DOT_BLANK_SYMBOL}
         />
+        <MetaItem label="Head index" value={snapshot.head} />
+        <MetaItem label="Step count" value={snapshot.step_count} />
       </dl>
     </section>
   );

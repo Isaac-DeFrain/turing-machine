@@ -91,7 +91,7 @@ export function SimulationPanel({
       {error ? <PanelAlert message={error} /> : null}
 
       <SimulationControls
-        className="mt-5 border-t border-line pt-5"
+        className="mt-5"
         canStep={canStep}
         canRewind={canRewind}
         playing={playing}

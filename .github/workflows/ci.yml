@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -29,3 +33,17 @@ jobs:
 
       - name: Lint, check, and test
         run: nix develop -c just ci
+
+      - name: Pages production build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BASE_PATH: /turing-machine/
+        run: nix develop -c just web-build
+
+      - name: Upload site for Pages deploy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pages-dist
+          path: web/dist
+          retention-days: 1

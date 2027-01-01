@@ -41,6 +41,7 @@
         packages = with pkgs; [
           rustc
           cargo
+          cargo-watch
           cargo-machete
           clippy
           rustfmt

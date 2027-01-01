@@ -46,9 +46,9 @@ wasm:
 install:
     cd web && npm install
 
-# Build WASM pkg then run the Vite dev server.
-web-dev: wasm install web-build
-    cd web && npx vite
+# Vite dev server; cargo-watch rebuilds web/pkg/ when tm-core or tm-wasm change.
+web-dev: wasm install
+    ./scripts/web-dev.sh
 
 # Production static site in `web/dist/`.
 web-build: web-check

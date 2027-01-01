@@ -3,7 +3,7 @@ digraph tm {
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
   { rank=min;
-    __head__ [shape=box, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" WIDTH="100%"><TR><TD ALIGN="LEFT" WIDTH="100%"><FONT FACE="Helvetica" POINT-SIZE="11">0</FONT></TD></TR></TABLE>>, style=filled, fillcolor="#ffffff", color="#27272a", fixedsize=true, width=0.35, height=0.35, penwidth=1.5];
+    __head__ [shape=box, label="0", style=filled, fillcolor="#ffffff", color="#27272a", fontname="Helvetica", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1.5];
   }
   "start" [fillcolor="#dcfce7", color="#16a34a", penwidth=2];
   "saw1";

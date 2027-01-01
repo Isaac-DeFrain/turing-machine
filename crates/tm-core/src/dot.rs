@@ -4,6 +4,24 @@ use crate::error::{Result, TmError};
 use crate::types::{Direction, StateId, Sym};
 use crate::{csv::TransitionTable, DOT_BLANK_SYMBOL};
 
+/// Stable Graphviz `id` on the head-read symbol node (keep in sync with `web/src/tm/diagramIds.ts`).
+pub const DOT_HEAD_ID: &str = "tm-head";
+/// Prefix for state node ids: `{DOT_STATE_ID_PREFIX}<label>`.
+pub const DOT_STATE_ID_PREFIX: &str = "tm-state:";
+/// Prefix for transition edge ids: `{DOT_EDGE_ID_PREFIX}<from>:<read>`.
+pub const DOT_EDGE_ID_PREFIX: &str = "tm-edge:";
+
+fn dot_state_id(state_label: &str) -> String {
+    format!("{DOT_STATE_ID_PREFIX}{state_label}")
+}
+
+fn dot_edge_id(from_state_label: &str, read: Sym) -> String {
+    format!(
+        "{DOT_EDGE_ID_PREFIX}{from_state_label}:{}",
+        sym_id_token(read)
+    )
+}
+
 /// Graphviz graph / node / edge defaults for [`write_dot`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DotStyle;
@@ -14,7 +32,7 @@ impl DotStyle {
         writeln!(
             w,
             "  graph [rankdir=LR, bgcolor=\"#ffffff\", fontname=\"Helvetica\", fontsize=12, \
-             splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];"
+             splines=true, nodesep=0.6, ranksep=0.8, pad=0.1, margin=0.05];"
         )
         .map_err(err)?;
 
@@ -36,7 +54,7 @@ impl DotStyle {
     }
 
     fn initial_node_attrs(&self) -> &'static str {
-        "[fillcolor=\"#dcfce7\", color=\"#16a34a\", penwidth=2]"
+        "fillcolor=\"#dcfce7\", color=\"#16a34a\", penwidth=2"
     }
 }
 
@@ -48,11 +66,19 @@ fn dot_node_id(label: &str) -> String {
     format!("\"{}\"", escape_dot_string(label))
 }
 
-fn format_start_node_attrs(head_read: Sym) -> String {
-    let label = escape_dot_string(&head_read.to_string());
+fn head_read_label_text(sym: Sym) -> String {
+    if sym.is_blank() {
+        DOT_BLANK_SYMBOL.to_string()
+    } else {
+        sym.to_string()
+    }
+}
+
+fn format_head_node_attrs(head_read: Sym) -> String {
+    let label = escape_dot_string(&head_read_label_text(head_read));
     format!(
-        "[shape=box, label=\"{label}\", style=filled, fillcolor=\"#ffffff\", color=\"#27272a\", \
-         fontname=\"Helvetica\", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1.5]"
+        "shape=box, label=\"{label}\", style=filled, fillcolor=\"#ffffff\", color=\"#27272a\", \
+         fontname=\"Helvetica\", fontsize=11, fixedsize=true, width=0.35, height=0.35, penwidth=1.5"
     )
 }
 
@@ -102,16 +128,19 @@ fn format_element_id_attr(graphviz_id: &str) -> String {
     format!(r#"id="{}""#, escape_dot_string(graphviz_id))
 }
 
-fn node_attr_list(base: Option<&str>, with_ids: bool, graphviz_id: &str) -> String {
-    let id_attr = format_element_id_attr(graphviz_id);
-    match base {
-        None if !with_ids => String::new(),
-        None => format!("[{}]", id_attr),
-        Some(attrs) if !with_ids => attrs.to_string(),
-        Some(attrs) => {
-            let inner = attrs.trim_start_matches('[').trim_end_matches(']');
-            format!("[{inner}, {id_attr}]")
-        }
+/// Joins DOT node attribute fragments. Alignment and shape belong in those fragments (e.g.
+/// [`format_head_node_attrs`]); this only concatenates.
+fn node_attr_list(parts: &[&str]) -> String {
+    let inner = parts
+        .iter()
+        .copied()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ");
+    if inner.is_empty() {
+        String::new()
+    } else {
+        format!("[{inner}]")
     }
 }
 
@@ -129,13 +158,10 @@ fn write_dot_internal(
 
     match initial_head_read {
         Some(head_read) => {
-            let base = format_start_node_attrs(head_read);
-            let head_attrs = if with_ids {
-                let inner = base.trim_start_matches('[').trim_end_matches(']');
-                format!("[{inner}, {}]", format_element_id_attr("tm-head"))
-            } else {
-                base
-            };
+            let head_body = format_head_node_attrs(head_read);
+            let id_attr = with_ids.then(|| format_element_id_attr(DOT_HEAD_ID));
+            let head_attrs =
+                node_attr_list(&[head_body.as_str(), id_attr.as_deref().unwrap_or_default()]);
 
             writeln!(w, "  {{ rank=min;").map_err(err)?;
             writeln!(w, "    __head__ {};", head_attrs).map_err(err)?;
@@ -149,14 +175,14 @@ fn write_dot_internal(
 
     for id in state_ids {
         let label = table.state_label(id).unwrap_or("?");
-        let graphviz_id = format!("tm-state:{label}");
-        let base = if initial_state == Some(id) {
-            Some(style.initial_node_attrs())
-        } else {
-            None
-        };
+        let graphviz_id = dot_state_id(label);
+        let id_attr = with_ids.then(|| format_element_id_attr(&graphviz_id));
+        let initial_attrs = (initial_state == Some(id)).then(|| style.initial_node_attrs());
+        let attrs = node_attr_list(&[
+            initial_attrs.unwrap_or_default(),
+            id_attr.as_deref().unwrap_or_default(),
+        ]);
 
-        let attrs = node_attr_list(base, with_ids, &graphviz_id);
         if attrs.is_empty() {
             writeln!(w, "  {};", dot_node_id(label)).map_err(err)?;
         } else {
@@ -182,7 +208,7 @@ fn write_dot_internal(
         let to_label = table.state_label(to).unwrap_or("?");
 
         if with_ids {
-            let edge_id = format!("tm-edge:{from_label}:{}", sym_id_token(read));
+            let edge_id = dot_edge_id(from_label, read);
             let id_attr = format_element_id_attr(&edge_id);
             writeln!(
                 w,
@@ -250,7 +276,7 @@ mod tests {
         let expected = normalize_dot(
             r##"
 digraph tm {
-  graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];
+  graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.1, margin=0.05];
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
   __head__ [shape=point, width=0, label=""];
@@ -277,7 +303,7 @@ digraph tm {
         let expected = normalize_dot(
             r##"
 digraph tm {
-  graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.4, margin=0.2];
+  graph [rankdir=LR, bgcolor="#ffffff", fontname="Helvetica", fontsize=12, splines=true, nodesep=0.6, ranksep=0.8, pad=0.1, margin=0.05];
   node [shape=circle, style=filled, fillcolor="#f4f4f5", color="#a1a1aa", fontname="Helvetica", fontsize=11, margin=0.12, penwidth=1];
   edge [fontname="Helvetica", fontsize=10, color="#71717a", arrowsize=0.8, penwidth=1];
   __head__ [shape=point, width=0, label=""];
@@ -302,11 +328,20 @@ digraph tm {
         write_dot_with_ids(&table, None, Some(head), &mut buf).expect("dot");
 
         let got = String::from_utf8(buf).unwrap();
-        assert!(got.contains(r#"id="tm-head""#));
-        assert!(got.contains(r#"id="tm-state:1""#));
-        assert!(got.contains(r#"id="tm-edge:1:0""#));
-        assert!(got.contains(r#"id="tm-edge:1:1""#));
-        assert!(got.contains(r#"id="tm-edge:2:0""#));
+        assert!(got.contains(&format_element_id_attr(DOT_HEAD_ID)));
+        assert!(got.contains(&format_element_id_attr(&dot_state_id("1"))));
+        assert!(got.contains(&format_element_id_attr(&dot_edge_id(
+            "1",
+            Sym::parse_one("0", "test").unwrap()
+        ))));
+        assert!(got.contains(&format_element_id_attr(&dot_edge_id(
+            "1",
+            Sym::parse_one("1", "test").unwrap()
+        ))));
+        assert!(got.contains(&format_element_id_attr(&dot_edge_id(
+            "2",
+            Sym::parse_one("0", "test").unwrap()
+        ))));
     }
 
     #[test]
@@ -319,7 +354,7 @@ digraph tm {
 
         let got = String::from_utf8(buf).unwrap();
         assert!(
-            got.contains(format!("id=\"tm-edge:flip:{DOT_BLANK_SYMBOL}\"").as_str()),
+            got.contains(&format_element_id_attr(&dot_edge_id("flip", Sym::blank()))),
             "blank read edge id must not embed NUL: {got}"
         );
         assert!(!got.contains('\0'));
@@ -334,7 +369,13 @@ digraph tm {
         write_dot_with_ids(&table, None, None, &mut buf).expect("dot");
 
         let got = String::from_utf8(buf).unwrap();
-        assert!(got.contains(r#"id="tm-edge:1:a""#));
-        assert!(got.contains(r#"id="tm-edge:1:c""#));
+        assert!(got.contains(&format_element_id_attr(&dot_edge_id(
+            "1",
+            Sym::parse_one("a", "test").unwrap()
+        ))));
+        assert!(got.contains(&format_element_id_attr(&dot_edge_id(
+            "1",
+            Sym::parse_one("c", "test").unwrap()
+        ))));
     }
 }

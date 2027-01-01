@@ -34,6 +34,14 @@ impl Sym {
         self.0
     }
 
+    /// Decode a symbol from step/snapshot wire format ([`DEFAULT_BLANK_SYMBOL`] is blank).
+    pub fn from_stored_char(c: char) -> Result<Self, String> {
+        if c == DEFAULT_BLANK_SYMBOL {
+            return Ok(Self::blank());
+        }
+        Self::new(c)
+    }
+
     /// Rules CSV read/write cells: `_` denotes the blank symbol.
     pub fn parse_for_table(s: &str, context: &str) -> Result<Self, String> {
         if s == DOT_BLANK_SYMBOL {
@@ -149,6 +157,13 @@ mod tests {
             prop_assert!(Sym::new(c).is_err());
             prop_assert!(Sym::parse_one(&c.to_string(), "test").is_err());
         }
+    }
+
+    #[test]
+    fn from_stored_char_roundtrips_blank() {
+        let sym = Sym::from_stored_char(DEFAULT_BLANK_SYMBOL).expect("blank");
+        assert!(sym.is_blank());
+        assert_eq!(sym.as_char(), DEFAULT_BLANK_SYMBOL);
     }
 
     #[test]

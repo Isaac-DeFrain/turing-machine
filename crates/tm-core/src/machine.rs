@@ -274,7 +274,7 @@ impl Machine {
             )));
         }
 
-        let read_sym = Sym::new(*head).map_err(TmError::Init)?;
+        let read_sym = Sym::from_stored_char(*head).map_err(TmError::Init)?;
         self.tape.write(*head_before, read_sym);
         self.head = *head_before;
         self.state = *prev_state;
@@ -368,5 +368,21 @@ tape:
         assert_eq!(m.tape.read(1).as_char(), 'a');
         assert_eq!(m.tape.read(2).as_char(), 'b');
         assert_eq!(m.tape.read(3).as_char(), 'a');
+    }
+
+    #[test]
+    fn undo_restores_blank_read_symbol() {
+        const BLANK_READ_RULES: &str = "read,1\n_,x|R|1\n";
+        let config = parse_init_str("state: \"1\"\ntape: \"\"\n", InitFormat::Yaml).unwrap();
+        let table = parse_rules_csv(BLANK_READ_RULES).unwrap();
+        let mut machine = Machine::from_table_and_init(table, &config).unwrap();
+        let before = machine.snapshot();
+
+        let step = machine.step();
+        assert!(matches!(step, StepResult::Applied { .. }));
+        assert_ne!(machine.snapshot(), before);
+
+        machine.undo(&step).expect("undo blank read");
+        assert_eq!(machine.snapshot(), before);
     }
 }

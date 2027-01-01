@@ -44,7 +44,6 @@ impl TransitionTable {
     }
 
     /// Transition table laid out like rules CSV: rows are read symbols, columns are states.
-    /// TODO: add direction to cells.
     pub fn symbol_state_table(&self) -> SymbolStateTable {
         let states: Vec<String> = self
             .states

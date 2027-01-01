@@ -18,7 +18,10 @@ pub mod proptest_gen;
 pub use csv::{
     parse_rules_csv, SymbolStateRow, SymbolStateTable, TransitionTable, TRANSITION_CELL_SEPARATOR,
 };
-pub use dot::{write_dot, write_dot_with_ids, write_dot_with_style, DotStyle};
+pub use dot::{
+    write_dot, write_dot_with_ids, write_dot_with_style, DotStyle, DOT_EDGE_ID_PREFIX, DOT_HEAD_ID,
+    DOT_STATE_ID_PREFIX,
+};
 pub use error::{Result, TmError};
 pub use init::{
     detect_init_format_heuristic, load_from_paths, load_from_strings, parse_init_str, InitConfig,

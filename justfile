@@ -87,7 +87,7 @@ fmt-check:
     just --unstable --fmt --check
     cargo fmt --all -- --check
     shfmt -d -i 2 -bn -ci scripts
-    nix fmt -- --ci
+    nixfmt --check flake.nix
     just web-fmt-check
 
 # Apply formatters (just, Rust, shell, Nix, Prettier).

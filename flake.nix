@@ -95,6 +95,7 @@
             pkgs.graphviz
             pkgs.just
             pkgs.lld
+            pkgs.nixfmt
             pkgs.nodejs_26
             (rustToolchain pkgs)
             pkgs.shellcheck

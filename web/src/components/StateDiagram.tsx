@@ -4,7 +4,7 @@ import { formatTapeSymbol } from "../tm/symbolDisplay";
 import { HEAD_PREFIX, diagramEdgeId, diagramStateId } from "../tm/diagramIds";
 import { queryDiagramById } from "../tm/diagramDom";
 
-export interface DiagramLastEdge {
+interface DiagramLastEdge {
   from: string;
   read: string;
 }

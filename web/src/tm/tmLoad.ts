@@ -8,15 +8,14 @@ import {
 
 export type LoadMode = "init-rules" | "tm";
 
-export type TmInitRequirement =
-  { inline: true } | { inline: false; path: string };
+type TmInitRequirement = { inline: true } | { inline: false; path: string };
 
-export interface TmRequirements {
+interface TmRequirements {
   rules: string;
   init: TmInitRequirement;
 }
 
-export function parseTmRequirements(manifest: string): TmRequirements {
+function parseTmRequirements(manifest: string): TmRequirements {
   return JSON.parse(parseTmRequirementsWasm(manifest)) as TmRequirements;
 }
 
@@ -37,7 +36,7 @@ export function uploadBasename(file: File): string {
 
 const MANIFEST_BUNDLE_SUFFIXES = [".tm", ".csv", ".yaml", ".yml", ".json"];
 
-export function isManifestBundleFilename(name: string): boolean {
+function isManifestBundleFilename(name: string): boolean {
   const lower = name.toLowerCase();
   return MANIFEST_BUNDLE_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 }
@@ -102,16 +101,13 @@ export async function readManifestBundleUpload(
 export const LOAD_INPUT_ERROR =
   "Choose a valid .tm manifest, or both a rules.csv and an init (.yaml, .yml, or .json) file.";
 
-export function pathBasename(path: string): string {
+function pathBasename(path: string): string {
   const norm = path.replace(/\\/g, "/");
   const slash = norm.lastIndexOf("/");
   return slash >= 0 ? norm.slice(slash + 1) : norm;
 }
 
-export function tmManifestReady(
-  manifest: string,
-  manifestPath: string,
-): boolean {
+function tmManifestReady(manifest: string, manifestPath: string): boolean {
   if (!manifestChosen(manifest)) {
     return false;
   }
@@ -249,7 +245,7 @@ async function ensureManifestReferencedUploadsRead(
   return next;
 }
 
-export async function mergeUploadedFiles(
+async function mergeUploadedFiles(
   existing: Record<string, string>,
   fileList: FileList,
   options?: {
@@ -351,7 +347,7 @@ function virtualFileMatchesRef(key: string, candidates: Set<string>): boolean {
   return false;
 }
 
-export function virtualTextForManifestRef(
+function virtualTextForManifestRef(
   files: Record<string, string>,
   rel: string,
   manifestPath: string,
@@ -416,11 +412,11 @@ function hasVirtualFile(
   return false;
 }
 
-export function pairBundleReady(rules: string, init: string): boolean {
+function pairBundleReady(rules: string, init: string): boolean {
   return rules.trim().length > 0 && init.trim().length > 0;
 }
 
-export function manifestChosen(manifest: string): boolean {
+function manifestChosen(manifest: string): boolean {
   return manifest.trim().length > 0;
 }
 

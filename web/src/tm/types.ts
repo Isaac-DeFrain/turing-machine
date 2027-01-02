@@ -7,7 +7,7 @@ export interface Snapshot {
 
 export type InitFormat = "yaml" | "json";
 
-export type Direction = "L" | "R";
+type Direction = "L" | "R";
 
 export interface AppliedStep {
   kind: "applied";
@@ -20,7 +20,7 @@ export interface AppliedStep {
   head_after: number;
 }
 
-export interface HaltedStep {
+interface HaltedStep {
   kind: "halted";
   state: number;
   head: number;
@@ -35,7 +35,7 @@ export interface HistoryEntry {
   toState: string;
 }
 
-export interface SymbolStateRow {
+interface SymbolStateRow {
   read: string;
   cells: (string | null)[];
 }

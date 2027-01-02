@@ -21,13 +21,21 @@ check: web-check
 check-ci: web-check
     nix flake check
 
-# Format check, clippy, and shell and Nix lint.
-lint: fmt-check
+# Format check, clippy, shell and Nix lint, and knip.
+lint: lint-ci
+    just web-knip
+
+[private]
+lint-ci: fmt-check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo machete
     shellcheck scripts/*.sh
     statix check flake.nix
     deadnix --fail flake.nix
+
+[private]
+web-knip:
+    cd web && node_modules/.bin/knip
 
 # Run all tests.
 test:
@@ -99,7 +107,7 @@ fmt:
     cd web && node_modules/.bin/prettier --write .. --ignore-path ../.prettierignore
 
 # Everything CI should run.
-ci: wasm lint check-ci test
+ci: wasm lint-ci check-ci test
 
 # Rust tests with core/wasm debug logs.
 [private]

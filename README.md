@@ -254,14 +254,14 @@ After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/relea
 
 ## Development
 
-With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
+With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable`, pins Rust with [`rust-toolchain.toml`](rust-toolchain.toml), and supports `aarch64-darwin`, `aarch64-linux`, and `x86_64-linux`):
 
 ```bash
 nix develop
 just
 ```
 
-`just ci` runs format checks, Clippy, `cargo machete`, shell lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` and `just wasm` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+`just ci` builds the WASM bindings, then runs format checks, Clippy, `cargo machete`, shell and Nix lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 On `main` pushes, CI also builds `web/dist/` with `BASE_PATH=/turing-machine/` and uploads a `pages-dist` artifact. When CI succeeds, [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) downloads that artifact and publishes to GitHub Pages. One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 

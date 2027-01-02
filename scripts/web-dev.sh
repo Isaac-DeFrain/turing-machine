@@ -26,4 +26,4 @@ cargo watch \
 cargo_watch_pid=$!
 
 cd web
-exec npx vite
+exec node_modules/.bin/vite

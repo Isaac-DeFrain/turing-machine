@@ -21,11 +21,13 @@ check: web-check
 check-ci: web-check
     nix flake check
 
-# Format check, clippy, and shell script lint.
+# Format check, clippy, and shell and Nix lint.
 lint: fmt-check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo machete
     shellcheck scripts/*.sh
+    statix check flake.nix
+    deadnix --fail flake.nix
 
 # Run all tests.
 test:
@@ -35,17 +37,16 @@ test:
 # Typecheck `web/` (no emit).
 [private]
 web-check:
-    cd web && npx tsc -b
+    cd web && node_modules/.bin/tsc -b
 
 # Vitest for `web/`.
 [private]
 web-test:
-    cd web && npx vitest run
+    cd web && node_modules/.bin/vitest run
 
 # WASM bindings for the browser (`web/pkg/`).
 [private]
 wasm:
-    rustup target add wasm32-unknown-unknown
     wasm-pack build crates/tm-wasm --target web --out-dir ../../web/pkg
 
 # Install Node dependencies for `web/`.
@@ -59,7 +60,7 @@ web-dev: wasm install
 # Production static site in `web/dist/`.
 [private]
 web-build: web-check
-    cd web && npx vite build
+    cd web && node_modules/.bin/vite build
 
 # WASM + production build. Set `BASE_PATH=/turing-machine/` for GitHub Pages.
 [private]
@@ -68,35 +69,37 @@ web-release: wasm web-build
 # Preview production build from `web/dist/`.
 [private]
 web-preview:
-    cd web && npx vite preview
+    cd web && node_modules/.bin/vite preview
 
 # Vitest in watch mode.
 [private]
 web-test-watch:
-    cd web && npx vitest
+    cd web && node_modules/.bin/vitest
 
 # Check Prettier (web, README, plan docs).
 [private]
 web-fmt-check:
-    cd web && npx prettier --check .. --ignore-path ../.prettierignore
+    cd web && node_modules/.bin/prettier --check .. --ignore-path ../.prettierignore
 
-# Verify formatters without writing (just, Rust, shell, Prettier).
+# Verify formatters without writing (just, Rust, shell, Nix, Prettier).
 [private]
 fmt-check:
     just --unstable --fmt --check
     cargo fmt --all -- --check
     shfmt -d -i 2 -bn -ci scripts
+    nixfmt --check flake.nix
     just web-fmt-check
 
-# Apply formatters (just, Rust, shell, Prettier).
+# Apply formatters (just, Rust, shell, Nix, Prettier).
 fmt:
     just --unstable --fmt
     cargo fmt --all
     shfmt -w -i 2 -bn -ci scripts
-    cd web && npx prettier --write .. --ignore-path ../.prettierignore
+    nix fmt
+    cd web && node_modules/.bin/prettier --write .. --ignore-path ../.prettierignore
 
 # Everything CI should run.
-ci: lint check-ci test
+ci: wasm lint check-ci test
 
 # Rust tests with core/wasm debug logs.
 [private]

@@ -3,59 +3,107 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = import nixpkgs { inherit system; };
-      rustPlatform = pkgs.rustPlatform;
+  outputs =
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+    }:
+    let
+      inherit (nixpkgs) lib;
 
-      tm-core = rustPlatform.buildRustPackage {
-        pname = "tm-core";
-        version = "0.1.0";
-        src = ./.;
+      systems = [
+        "aarch64-darwin"
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
 
-        cargoLock.lockFile = ./Cargo.lock;
-        cargoBuildFlags = [ "-p" "tm-core" ];
-        cargoTestFlags = [ "-p" "tm-core" ];
+      forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-        meta = with pkgs.lib; {
-          description = "Turing machine core: CSV rules, YAML/JSON init, step semantics";
-          license = with licenses; [ mit asl20 ];
+      rustToolchain =
+        pkgs: (rust-overlay.lib.mkRustBin { } pkgs).fromRustupToolchainFile ./rust-toolchain.toml;
+
+      buildCrate =
+        pkgs: pname: meta:
+        let
+          toolchain = rustToolchain pkgs;
+          rustPlatform = pkgs.makeRustPlatform {
+            cargo = toolchain;
+            rustc = toolchain;
+          };
+        in
+        rustPlatform.buildRustPackage {
+          inherit pname;
+          inherit ((lib.importTOML ./Cargo.toml).workspace.package) version;
+
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./Cargo.lock
+              ./Cargo.toml
+              ./crates
+              ./examples
+            ];
+          };
+
+          cargoLock.lockFile = ./Cargo.lock;
+          cargoBuildFlags = [ "--package=${pname}" ];
+          cargoTestFlags = [ "--package=${pname}" ];
+
+          meta = {
+            license = [
+              lib.licenses.mit
+              lib.licenses.asl20
+            ];
+          }
+          // meta;
         };
-      };
+    in
+    {
+      packages = forAllSystems (pkgs: rec {
+        default = tm-cli;
 
-    in {
-      packages = {
-        default = tm-core;
-        tm-core = tm-core;
-      };
+        tm-cli = buildCrate pkgs "tm-cli" {
+          description = "CLI for validating rules, emitting DOT, and running Turing machines";
+          mainProgram = "tm";
+        };
+      });
 
-      checks = {
-        default = tm-core;
-        tm-core = tm-core;
-      };
+      checks = forAllSystems (pkgs: {
+        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) tm-cli;
 
-      devShells.default = pkgs.mkShell {
-        packages = with pkgs; [
-          rustc
-          cargo
-          cargo-watch
-          cargo-machete
-          clippy
-          rustfmt
-          statix
-          deadnix
-          graphviz
-          just
-          nodejs_26
-          shellcheck
-          shfmt
-          lld
-          wasm-pack
-        ];
-        RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
-      };
-    });
+        tm-core = buildCrate pkgs "tm-core" {
+          description = "Turing machine core: CSV rules, YAML/JSON init, step semantics";
+        };
+      });
+
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            pkgs.binaryen
+            pkgs.cargo-machete
+            pkgs.cargo-watch
+            pkgs.deadnix
+            pkgs.graphviz
+            pkgs.just
+            pkgs.lld
+            pkgs.nixfmt
+            pkgs.nodejs_26
+            (rustToolchain pkgs)
+            pkgs.shellcheck
+            pkgs.shfmt
+            pkgs.statix
+            pkgs.wasm-pack
+          ];
+        };
+      });
+    };
 }

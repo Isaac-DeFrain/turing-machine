@@ -254,7 +254,7 @@ After `cargo build -p tm-cli`, the binary is `target/debug/tm` (or `target/relea
 
 ## Development
 
-With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and `flake-utils` default systems):
+With Nix ([`flake.nix`](flake.nix) uses `nixos-unstable` and supports `aarch64-darwin`, `aarch64-linux`, and `x86_64-linux`):
 
 ```bash
 nix develop

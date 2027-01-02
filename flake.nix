@@ -1,17 +1,22 @@
 {
   description = "Deterministic single-tape Turing machine";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = import nixpkgs { inherit system; };
-      rustPlatform = pkgs.rustPlatform;
+  outputs = { self, nixpkgs }: let
+    systems = [
+      "aarch64-darwin"
+      "aarch64-linux"
+      "x86_64-linux"
+    ];
 
-      tm-core = rustPlatform.buildRustPackage {
+    forAllSystems = f:
+      nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
+  in {
+    packages = forAllSystems (pkgs: rec {
+      default = tm-core;
+
+      tm-core = pkgs.rustPlatform.buildRustPackage {
         pname = "tm-core";
         version = "0.1.0";
         src = ./.;
@@ -25,19 +30,12 @@
           license = with licenses; [ mit asl20 ];
         };
       };
+    });
 
-    in {
-      packages = {
-        default = tm-core;
-        tm-core = tm-core;
-      };
+    checks = self.packages;
 
-      checks = {
-        default = tm-core;
-        tm-core = tm-core;
-      };
-
-      devShells.default = pkgs.mkShell {
+    devShells = forAllSystems (pkgs: {
+      default = pkgs.mkShell {
         packages = with pkgs; [
           rustc
           cargo
@@ -58,4 +56,5 @@
         RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
       };
     });
+  };
 }

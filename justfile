@@ -21,11 +21,13 @@ check: web-check
 check-ci: web-check
     nix flake check
 
-# Format check, clippy, and shell script lint.
+# Format check, clippy, and shell and Nix lint.
 lint: fmt-check
     cargo clippy --all-targets --all-features -- -D warnings
     cargo machete
     shellcheck scripts/*.sh
+    statix check flake.nix
+    deadnix --fail flake.nix
 
 # Run all tests.
 test:
@@ -45,7 +47,6 @@ web-test:
 # WASM bindings for the browser (`web/pkg/`).
 [private]
 wasm:
-    rustup target add wasm32-unknown-unknown
     wasm-pack build crates/tm-wasm --target web --out-dir ../../web/pkg
 
 # Install Node dependencies for `web/`.
@@ -80,19 +81,21 @@ web-test-watch:
 web-fmt-check:
     cd web && npx prettier --check .. --ignore-path ../.prettierignore
 
-# Verify formatters without writing (just, Rust, shell, Prettier).
+# Verify formatters without writing (just, Rust, shell, Nix, Prettier).
 [private]
 fmt-check:
     just --unstable --fmt --check
     cargo fmt --all -- --check
     shfmt -d -i 2 -bn -ci scripts
+    nix fmt -- --ci
     just web-fmt-check
 
-# Apply formatters (just, Rust, shell, Prettier).
+# Apply formatters (just, Rust, shell, Nix, Prettier).
 fmt:
     just --unstable --fmt
     cargo fmt --all
     shfmt -w -i 2 -bn -ci scripts
+    nix fmt
     cd web && npx prettier --write .. --ignore-path ../.prettierignore
 
 # Everything CI should run.

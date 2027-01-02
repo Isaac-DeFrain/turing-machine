@@ -261,7 +261,7 @@ nix develop
 just
 ```
 
-`just ci` runs format checks, Clippy, `cargo machete`, shell lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` and `just wasm` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+`just ci` runs format checks, Clippy, `cargo machete`, shell and Nix lint, TypeScript check, `nix flake check --all-systems`, and Rust + web tests. GitHub Actions runs the same pipeline after `just install` and `just wasm` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 On `main` pushes, CI also builds `web/dist/` with `BASE_PATH=/turing-machine/` and uploads a `pages-dist` artifact. When CI succeeds, [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) downloads that artifact and publishes to GitHub Pages. One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 

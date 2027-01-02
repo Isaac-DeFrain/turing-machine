@@ -3,66 +3,91 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { self, nixpkgs }: let
-    systems = [
-      "aarch64-darwin"
-      "aarch64-linux"
-      "x86_64-linux"
-    ];
+  outputs =
+    { self, nixpkgs }:
+    let
+      inherit (nixpkgs) lib;
 
-    forAllSystems = f:
-      nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
-  in {
-    packages = forAllSystems (pkgs: rec {
-      default = tm-core;
+      systems = [
+        "aarch64-darwin"
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
 
-      tm-core = pkgs.rustPlatform.buildRustPackage {
-        pname = "tm-core";
-        version = "0.1.0";
-        src = pkgs.lib.fileset.toSource {
-          root = ./.;
-          fileset = pkgs.lib.fileset.unions [
-            ./Cargo.lock
-            ./Cargo.toml
-            ./crates
-            ./examples
-          ];
+      forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+
+      buildCrate =
+        pkgs: pname: meta:
+        pkgs.rustPlatform.buildRustPackage {
+          inherit pname;
+          inherit ((lib.importTOML ./Cargo.toml).workspace.package) version;
+
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./Cargo.lock
+              ./Cargo.toml
+              ./crates
+              ./examples
+            ];
+          };
+
+          cargoLock.lockFile = ./Cargo.lock;
+          cargoBuildFlags = [ "--package=${pname}" ];
+          cargoTestFlags = [ "--package=${pname}" ];
+
+          meta = {
+            license = [
+              lib.licenses.mit
+              lib.licenses.asl20
+            ];
+          }
+          // meta;
         };
+    in
+    {
+      packages = forAllSystems (pkgs: rec {
+        default = tm-cli;
 
-        cargoLock.lockFile = ./Cargo.lock;
-        cargoBuildFlags = [ "-p" "tm-core" ];
-        cargoTestFlags = [ "-p" "tm-core" ];
+        tm-cli = buildCrate pkgs "tm-cli" {
+          description = "CLI for validating rules, emitting DOT, and running Turing machines";
+          mainProgram = "tm";
+        };
+      });
 
-        meta = with pkgs.lib; {
+      checks = forAllSystems (pkgs: {
+        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) tm-cli;
+
+        tm-core = buildCrate pkgs "tm-core" {
           description = "Turing machine core: CSV rules, YAML/JSON init, step semantics";
-          license = with licenses; [ mit asl20 ];
         };
-      };
-    });
+      });
 
-    checks = self.packages;
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
 
-    devShells = forAllSystems (pkgs: {
-      default = pkgs.mkShell {
-        packages = with pkgs; [
-          rustc
-          cargo
-          cargo-watch
-          cargo-machete
-          clippy
-          rustfmt
-          statix
-          deadnix
-          graphviz
-          just
-          nodejs_26
-          shellcheck
-          shfmt
-          lld
-          wasm-pack
-        ];
-        RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
-      };
-    });
-  };
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            pkgs.binaryen
+            pkgs.cargo
+            pkgs.cargo-machete
+            pkgs.cargo-watch
+            pkgs.clippy
+            pkgs.deadnix
+            pkgs.graphviz
+            pkgs.just
+            pkgs.lld
+            pkgs.nodejs_26
+            pkgs.rust-analyzer
+            pkgs.rustc
+            pkgs.rustfmt
+            pkgs.shellcheck
+            pkgs.shfmt
+            pkgs.statix
+            pkgs.wasm-pack
+          ];
+          RUST_SRC_PATH = pkgs.rustPlatform.rustLibSrc;
+        };
+      });
+    };
 }

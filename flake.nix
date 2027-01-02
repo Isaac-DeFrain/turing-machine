@@ -19,7 +19,15 @@
       tm-core = pkgs.rustPlatform.buildRustPackage {
         pname = "tm-core";
         version = "0.1.0";
-        src = ./.;
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            ./Cargo.lock
+            ./Cargo.toml
+            ./crates
+            ./examples
+          ];
+        };
 
         cargoLock.lockFile = ./Cargo.lock;
         cargoBuildFlags = [ "-p" "tm-core" ];

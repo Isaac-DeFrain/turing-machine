@@ -36,9 +36,6 @@ jobs:
       - name: Node dependencies
         run: nix develop -c just install
 
-      - name: WASM bindings for web
-        run: nix develop -c just wasm
-
       - name: Lint, check, and test
         run: nix develop -c just ci
 

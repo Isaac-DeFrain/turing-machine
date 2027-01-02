@@ -1,10 +1,20 @@
 {
   description = "Deterministic single-tape Turing machine";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+    }:
     let
       inherit (nixpkgs) lib;
 
@@ -16,9 +26,19 @@
 
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
+      rustToolchain =
+        pkgs: (rust-overlay.lib.mkRustBin { } pkgs).fromRustupToolchainFile ./rust-toolchain.toml;
+
       buildCrate =
         pkgs: pname: meta:
-        pkgs.rustPlatform.buildRustPackage {
+        let
+          toolchain = rustToolchain pkgs;
+          rustPlatform = pkgs.makeRustPlatform {
+            cargo = toolchain;
+            rustc = toolchain;
+          };
+        in
+        rustPlatform.buildRustPackage {
           inherit pname;
           inherit ((lib.importTOML ./Cargo.toml).workspace.package) version;
 
@@ -69,24 +89,19 @@
         default = pkgs.mkShell {
           packages = [
             pkgs.binaryen
-            pkgs.cargo
             pkgs.cargo-machete
             pkgs.cargo-watch
-            pkgs.clippy
             pkgs.deadnix
             pkgs.graphviz
             pkgs.just
             pkgs.lld
             pkgs.nodejs_26
-            pkgs.rust-analyzer
-            pkgs.rustc
-            pkgs.rustfmt
+            (rustToolchain pkgs)
             pkgs.shellcheck
             pkgs.shfmt
             pkgs.statix
             pkgs.wasm-pack
           ];
-          RUST_SRC_PATH = pkgs.rustPlatform.rustLibSrc;
         };
       });
     };
